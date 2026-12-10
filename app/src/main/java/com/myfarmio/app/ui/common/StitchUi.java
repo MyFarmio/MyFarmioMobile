@@ -40,7 +40,8 @@ public final class StitchUi {
         text(card,R.id.record_title,or(row,"name","Sin nombre"));
         text(card,R.id.record_zone,or(row,"zone","Zona sin registrar").toUpperCase());
         text(card,R.id.record_subtitle,or(row,"current_crop","Sin cultivo")+" · "+amount(number(row,"area_hectares"))+" ha");
-        badge(card,R.id.record_status,label(value(row,"status")).toUpperCase(),attention(value(row,"status")),false);
+        String state=value(row,"status"); int color=MobileUi.detailStatusColor(state);
+        badge(card,R.id.record_status,fieldStatusLabel(state).toUpperCase(),color==R.color.secondary||color==R.color.status_in_progress,color==R.color.error);
         text(card,R.id.record_progress_label,row.containsKey("progress")?amount(number(row,"progress"))+"%":"Sin registrar");
         progress(card,R.id.record_progress,number(row,"progress"));
         text(card,R.id.record_metric_one,or(row,"crop_stage","—"));
@@ -51,10 +52,10 @@ public final class StitchUi {
         text(card,R.id.record_title,or(row,"tag","Sin caravana"));
         text(card,R.id.record_category,or(row,"category","Animal").toUpperCase());
         String state=value(row,"health_status");
-        badge(card,R.id.record_status,label(state).toUpperCase(),attention(state)||state.equals("treatment"),state.equals("critical"));
-        text(card,R.id.record_metric_one,label(value(row,"reproductive_status")));
+        badge(card,R.id.record_status,label(state).toUpperCase(),attention(state),state.equals("critical")||state.equals("sick")||state.equals("health_risk"));
+        ((View)card.findViewById(R.id.record_metric_one).getParent()).setVisibility(View.GONE);
         text(card,R.id.record_metric_two,row.containsKey("weight_kg")?amount(number(row,"weight_kg"))+" kg":"—");
-        text(card,R.id.record_metric_three,label(state));
+        ((View)card.findViewById(R.id.record_metric_three).getParent()).setVisibility(View.GONE);
     }
 }
 

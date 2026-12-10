@@ -25,12 +25,24 @@ android {
         }
         val supabaseUrl = providers.gradleProperty("MYFARMIO_SUPABASE_URL")
             .orElse(providers.environmentVariable("MYFARMIO_SUPABASE_URL"))
-            .orElse(mobileLocalProperties.getProperty("MYFARMIO_SUPABASE_URL", "")).get()
+            // Accept the original local.properties names as well, so existing
+            // developer setups are picked up without renaming local secrets.
+            .orElse(providers.provider {
+                mobileLocalProperties.getProperty("MYFARMIO_SUPABASE_URL")
+                    ?: mobileLocalProperties.getProperty("SUPABASE_URL", "")
+            }).get()
         val supabaseAnonKey = providers.gradleProperty("MYFARMIO_SUPABASE_ANON_KEY")
             .orElse(providers.environmentVariable("MYFARMIO_SUPABASE_ANON_KEY"))
-            .orElse(mobileLocalProperties.getProperty("MYFARMIO_SUPABASE_ANON_KEY", "")).get()
-        buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
-        buildConfigField("String", "SUPABASE_ANON_KEY", "\"$supabaseAnonKey\"")
+            .orElse(providers.provider {
+                mobileLocalProperties.getProperty("MYFARMIO_SUPABASE_ANON_KEY")
+                    ?: mobileLocalProperties.getProperty("SUPABASE_ANON_KEY", "")
+            }).get()
+
+        // Emit valid Java string literals even if a configured value contains
+        // a quote or backslash.
+        fun javaStringLiteral(value: String) = "\"${value.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+        buildConfigField("String", "SUPABASE_URL", javaStringLiteral(supabaseUrl))
+        buildConfigField("String", "SUPABASE_ANON_KEY", javaStringLiteral(supabaseAnonKey))
     }
 
     buildFeatures { buildConfig = true }
@@ -53,6 +65,15 @@ android {
 
     kotlinOptions {
         jvmTarget = "1.8"
+    }
+}
+
+// The generated BuildConfig depends on local.properties, but AGP does not
+// otherwise know that this file affects the values above. Mark it as an input
+// so changing Supabase settings regenerates the APK configuration.
+tasks.configureEach {
+    if (name.endsWith("BuildConfig")) {
+        inputs.file(rootProject.file("local.properties"))
     }
 }
 

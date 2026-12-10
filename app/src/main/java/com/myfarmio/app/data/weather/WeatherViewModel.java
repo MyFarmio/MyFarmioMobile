@@ -3,6 +3,7 @@ package com.myfarmio.app.data.weather;
 import android.app.Application;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.MutableLiveData;
@@ -68,12 +69,23 @@ public final class WeatherViewModel extends AndroidViewModel {
     private final OkHttpClient client = new OkHttpClient.Builder()
         .connectTimeout(12, TimeUnit.SECONDS).readTimeout(12, TimeUnit.SECONDS).build();
     private Call activeCall;
+    private double lastLatitude = Double.NaN;
+    private double lastLongitude = Double.NaN;
+    private long lastSuccessfulLoad;
 
     public WeatherViewModel(@NonNull Application application) { super(application); }
     public MutableLiveData<State> state() { return state; }
 
     public void load(double latitude, double longitude) {
+        State current = state.getValue();
+        boolean sameLocation = Math.abs(lastLatitude - latitude) < 0.0005
+            && Math.abs(lastLongitude - longitude) < 0.0005;
+        if (activeCall != null && !activeCall.isCanceled() && sameLocation) return;
+        if (sameLocation && current != null && current.error == null
+            && SystemClock.elapsedRealtime() - lastSuccessfulLoad < 5 * 60 * 1000L) return;
         if (activeCall != null) activeCall.cancel();
+        lastLatitude = latitude;
+        lastLongitude = longitude;
         State previous = state.getValue();
         state.setValue(State.loading(previous, getApplication().getString(com.myfarmio.app.R.string.climate_fetching)));
         HttpUrl url = HttpUrl.parse("https://api.open-meteo.com/v1/forecast").newBuilder()
@@ -101,7 +113,10 @@ public final class WeatherViewModel extends AndroidViewModel {
                     }
                     JSONObject json = new JSONObject(result.body().string());
                     State parsed = parse(json, latitude, longitude);
-                    main.post(() -> state.setValue(parsed));
+                    main.post(() -> {
+                        lastSuccessfulLoad = SystemClock.elapsedRealtime();
+                        state.setValue(parsed);
+                    });
                 } catch (Exception error) {
                     main.post(() -> state.setValue(State.failure(getApplication().getString(com.myfarmio.app.R.string.climate_response_error), getApplication().getString(com.myfarmio.app.R.string.climate_no_data), previous)));
                 }

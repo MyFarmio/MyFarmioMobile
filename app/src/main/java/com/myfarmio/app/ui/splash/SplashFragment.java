@@ -44,7 +44,7 @@ public class SplashFragment extends Fragment {
         if (ValueAnimator.areAnimatorsEnabled()) {
             splashAnimation.enableMergePathsForKitKatAndAbove(true);
             splashAnimation.setRepeatCount(0);
-            splashAnimation.setSpeed(1.35f);
+            splashAnimation.setSpeed(1.25f);
             splashAnimation.addAnimatorListener(new AnimatorListenerAdapter() {
                 @Override
                 public void onAnimationEnd(Animator animation) {

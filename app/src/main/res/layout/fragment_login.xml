@@ -114,7 +114,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
-                    android:gravity="end|center_vertical"
+                    android:gravity="center"
                     android:minHeight="44dp"
                     android:paddingVertical="8dp"
                     android:text="@string/login_recovery"

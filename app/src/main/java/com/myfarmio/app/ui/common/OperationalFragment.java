@@ -49,6 +49,8 @@ public abstract class OperationalFragment extends Fragment {
     private WorkspaceViewModel workspace;
     private boolean animals;
     private List<Map<String, Object>> herdCache = new ArrayList<>();
+    private List<Map<String, Object>> animalCache = new ArrayList<>();
+    private boolean animalCacheLoaded;
     private List<Map<String, Object>> source = new ArrayList<>(), visible = new ArrayList<>();
     private MobileUi.Sheet sheet;
     private RecordEditor editor;
@@ -122,10 +124,10 @@ public abstract class OperationalFragment extends Fragment {
         adapter = new RecordAdapter();
         list.setAdapter(adapter);
         view.findViewById(R.id.collection_filter).setOnClickListener(v -> filters());
-        view.findViewById(R.id.collection_options).setOnClickListener(v -> options());
         ((SwipeRefreshLayout) view.findViewById(R.id.collection_swipe)).setOnRefreshListener(this::refresh);
         model = new ViewModelProvider(this).get(CollectionViewModel.class);
         model.state.observe(getViewLifecycleOwner(), state -> render());
+        model.animalRows.observe(getViewLifecycleOwner(), state -> render());
         workspace.revision.observe(getViewLifecycleOwner(), revision -> {
             boolean changedMode = demo != workspace.isDemo();
             demo = workspace.isDemo();
@@ -150,6 +152,8 @@ public abstract class OperationalFragment extends Fragment {
     private void load(boolean force) {
         SessionManager session = SessionManager.getInstance(requireContext());
         model.load(activeModule(), session.getUserId(), session.getOrganizationId(), force);
+        if (module().equals("livestock") && !demo)
+            model.loadHerdAnimals(session.getUserId(),session.getOrganizationId(),force || animals);
     }
     private void refresh() {
         if (demo) {
@@ -162,7 +166,16 @@ public abstract class OperationalFragment extends Fragment {
         CollectionViewModel.State state = model.state.getValue();
         if (state == null) return;
         source = demo ? workspace.records().list(activeModule()) : state.rows;
+        source = new ArrayList<>(source);
+        source.sort((left,right)->value(right,"created_at").compareTo(value(left,"created_at")));
         if (module().equals("livestock") && !animals) herdCache = source;
+        if (module().equals("livestock")) {
+            if (demo) { animalCache=workspace.records().list("animals"); animalCacheLoaded=true; }
+            else if (animals) { animalCache=source; animalCacheLoaded=state.loaded; }
+            else if (model.animalRows.getValue()!=null) {
+                animalCache=model.animalRows.getValue().rows; animalCacheLoaded=model.animalRows.getValue().loaded;
+            }
+        }
         visible = new ArrayList<>();
         for (Map<String, Object> row : source) if (accepts(row)) visible.add(row);
         boolean initial = !demo && state.loading && source.isEmpty();
@@ -237,9 +250,9 @@ public abstract class OperationalFragment extends Fragment {
             MobileUi.text(root,R.id.collection_feature_eyebrow,"PRÓXIMO CONTROL SANITARIO");
             MobileUi.text(root,R.id.collection_feature_title,or(first,"name","Seguimiento ganadero"));
             MobileUi.text(root,R.id.collection_feature_detail,"Resumen de rodeos y sanidad.");
-            MobileUi.text(root,R.id.feature_value_1,first.containsKey("quantity")?amount(number(first,"quantity")):"—");
+            MobileUi.text(root,R.id.feature_value_1,first.get("quantity")!=null?amount(number(first,"quantity")):"—");
             MobileUi.text(root,R.id.feature_label_1,"ANIMALES");
-            MobileUi.text(root,R.id.feature_value_2,first.containsKey("average_weight_kg")?amount(number(first,"average_weight_kg"))+" kg":"—");
+            MobileUi.text(root,R.id.feature_value_2,first.get("average_weight_kg")!=null?amount(number(first,"average_weight_kg"))+" kg":"—");
             MobileUi.text(root,R.id.feature_label_2,"PESO PROMEDIO");
             LinearLayout cards=root.findViewById(R.id.collection_animals); cards.removeAllViews();
             if(!animals) {
@@ -312,7 +325,8 @@ public abstract class OperationalFragment extends Fragment {
         spinner.setMinimumHeight(MobileUi.dp(requireContext(), 48));
         spinner.setContentDescription(title);
         List<String> labels = new ArrayList<>();
-        for (String option : values) labels.add(option.isEmpty() ? "Todos" : translate ? label(option) : option);
+        for (String option : values) labels.add(option.isEmpty() ? "Todos" : translate
+            ? (module().equals("fields")&&"Estado".equals(title)?fieldStatusLabel(option):label(option)) : option);
         ArrayAdapter<String> array = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, labels);
         array.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinner.setAdapter(array);
@@ -349,16 +363,6 @@ public abstract class OperationalFragment extends Fragment {
         current.show();
     }
     private String activeModule() { return module().equals("livestock") && animals ? "animals" : module(); }
-    private void options() {
-        MobileUi.Sheet current = openSheet(title());
-        current.row(demo ? "Modo demostración" : "Consulta de tu organización", demo
-            ? "Podés crear, editar y eliminar registros locales. Se conservan al cambiar de módulo, pero no al cerrar la sesión o el proceso."
-            : "Tus cambios se sincronizan con la web.");
-        if (!workspace.isDemoAccount()) current.button(demo ? "Volver a mi organización" : "Explorar demostración", () -> {
-            current.dismiss(); workspace.setDemo(!demo);
-        });
-        current.show();
-    }
     private void edit(Map<String,Object> row) {
         MobileUi.Sheet current = openSheet((row.isEmpty() ? "Crear" : "Editar") + (activeModule().equals("tasks") ? " tarea" : activeModule().equals("fields") ? " lote" : animals ? " animal" : " rodeo"));
         RecordRepository repository;
@@ -369,7 +373,17 @@ public abstract class OperationalFragment extends Fragment {
             remote.seed("fields", module().equals("fields") ? source : java.util.Collections.emptyList());
             repository = remote;
         }
-        editor = new RecordEditor(current, activeModule(), row, repository, () -> {
+        Map<String,Object> editorRow=new java.util.LinkedHashMap<>(row);
+        if (!demo && activeModule().equals("livestock")) {
+            try {
+                JSONObject metadata=new JSONObject(value(row,"notes"));
+                if ("myfarmio.livestock_herd.v1".equals(metadata.optString("kind"))) {
+                    editorRow.put("notes",metadata.optString("notes",""));
+                    editorRow.put("location",metadata.optString("location",""));
+                }
+            } catch (Exception ignored) { }
+        }
+        editor = new RecordEditor(current, activeModule(), editorRow, repository, () -> {
             clear();
             android.widget.Toast.makeText(requireContext(), demo ? "Guardado en la demostración" : "Guardado", android.widget.Toast.LENGTH_SHORT).show();
             if (!demo) load(true);
@@ -393,9 +407,16 @@ public abstract class OperationalFragment extends Fragment {
         if (!value(row, "_responsible").isEmpty()) return value(row, "_responsible");
         String id = value(row, "responsible_user_id");
         if (id.isEmpty()) return "Sin responsable";
+        for(String key:Arrays.asList("responsible_name","responsible_user_name","assignee_name"))
+            if(!value(row,key).isEmpty()) return value(row,key);
+        Object relation=row.get("responsible");
+        if(relation instanceof Map) {
+            @SuppressWarnings("unchecked") Map<String,Object> profile=(Map<String,Object>)relation;
+            for(String key:Arrays.asList("full_name","name","email")) if(!value(profile,key).isEmpty()) return value(profile,key);
+        }
         SessionManager session = SessionManager.getInstance(requireContext());
         return id.equals(session.getUserId()) ? (session.getUserName() == null ? "Asignada a mí" : session.getUserName())
-            : "Responsable asignado";
+            : id;
     }
     private String herdNote(Map<String, Object> row, String key) {
         if (key.equals("location") && !value(row, "_location").isEmpty()) return value(row, "_location");
@@ -405,6 +426,31 @@ public abstract class OperationalFragment extends Fragment {
             if ("myfarmio.livestock_herd.v1".equals(json.optString("kind"))) return json.optString(key, "");
         } catch (Exception ignored) { }
         return key.equals("notes") ? raw : "";
+    }
+    private double herdQuantity(Map<String,Object> herd) {
+        String id=value(herd,"id");
+        if(id.isEmpty()) return number(herd,"quantity");
+        int count=0;
+        for(Map<String,Object> animal:animalCache) if(id.equals(value(animal,"herd_id"))) count++;
+        return animalCacheLoaded?count:number(herd,"quantity");
+    }
+    private double herdAverageWeight(Map<String,Object> herd) {
+        String id=value(herd,"id"); double total=0; int weighed=0;
+        for(Map<String,Object> animal:animalCache) if(id.equals(value(animal,"herd_id"))&&animal.get("weight_kg")!=null) {
+            total+=number(animal,"weight_kg"); weighed++;
+        }
+        return weighed==0?number(herd,"average_weight_kg"):Math.round(total/weighed);
+    }
+    private boolean herdHasWeight(Map<String,Object> herd) {
+        if(!animalCacheLoaded) return herd.get("average_weight_kg")!=null;
+        for(Map<String,Object> animal:animalCache) if(value(herd,"id").equals(value(animal,"herd_id"))&&animal.get("weight_kg")!=null) return true;
+        return false;
+    }
+    private String animalHerdName(Map<String,Object> animal) {
+        if(!value(animal,"_herd_name").isEmpty()) return value(animal,"_herd_name");
+        String id=value(animal,"herd_id");
+        for(Map<String,Object> herd:herdCache) if(id.equals(value(herd,"id"))) return value(herd,"name");
+        return "";
     }
     private void detail(Map<String, Object> row) {
         if (demo) {
@@ -420,7 +466,7 @@ public abstract class OperationalFragment extends Fragment {
         MobileUi.Sheet current = openSheet(or(row, module().equals("tasks") ? "title" : "name", "Detalle"));
         String detailModule=activeModule();
         String detailStatus=animals?value(row,"health_status"):value(row,"status");
-        current.detailHeader(MobileUi.detailIcon(detailModule),or(row,module().equals("tasks")?"title":"name",value(row,"tag")),label(detailStatus),MobileUi.detailStatusColor(detailStatus));
+        current.detailHeader(MobileUi.detailIcon(detailModule),or(row,module().equals("tasks")?"title":"name",value(row,"tag")),module().equals("fields")?fieldStatusLabel(detailStatus):label(detailStatus),MobileUi.detailStatusColor(detailStatus));
         if(module().equals("tasks")) current.metricRow(R.drawable.st_schedule,R.string.detail_expiry,dateLabel(value(row,"due_date")),R.drawable.st_task_alt,R.string.detail_progress,row.get("progress")==null?"":amount(number(row,"progress"))+"%");
         else if(module().equals("fields")) current.metricRow(R.drawable.st_grass,R.string.detail_crop,value(row,"current_crop"),R.drawable.st_map,R.string.detail_area,row.get("area_hectares")==null?"":amount(number(row,"area_hectares"))+" ha");
         else if(animals) current.metricRow(R.drawable.st_speed,R.string.detail_weight,row.get("weight_kg")==null?"":amount(number(row,"weight_kg"))+" kg",R.drawable.st_calendar_month,R.string.detail_birth,dateLabel(value(row,"birth_date")));
@@ -430,12 +476,9 @@ public abstract class OperationalFragment extends Fragment {
             current.heading("Organización del trabajo");
             current.row("Prioridad", value(row, "priority").isEmpty() ? "" : label(value(row, "priority")));
             current.row("Responsable", responsible(row));
-            current.row("Inicio", dateLabel(value(row, "start_date")));
-            current.row("Vencimiento", dateLabel(value(row, "due_date")));
-            current.row("Categoría", value(row, "category"));
-            current.row("Campo / referencia", value(row, "related_entity_name"));
-            current.row("Zona y ubicación", join(value(row, "zone"), value(row, "location")));
-            if (row.get("progress") != null) current.row("Avance registrado", amount(number(row, "progress")) + "%");
+            current.row("Zona/Sector", value(row, "zone"));
+            current.row("Ubicación", value(row, "location"));
+            current.row("Fecha de inicio", dateLabel(value(row, "start_date")));
             current.heading("Seguimiento");
             current.row("Observaciones", value(row, "observations"));
             // TODO: Conectar checklist, comentarios y resolución de responsables sin alterar contratos.
@@ -446,35 +489,29 @@ public abstract class OperationalFragment extends Fragment {
             }
         } else if (module().equals("fields")) {
             current.heading("Resumen productivo");
-            current.row("Cultivo", value(row, "current_crop"));
-            current.row("Superficie", row.get("area_hectares") == null ? "" : amount(number(row, "area_hectares")) + " ha");
+            current.row("Zona", value(row, "zone"));
             current.row("Etapa", value(row, "crop_stage"));
             current.row("Humedad", row.get("soil_moisture_percent") == null ? "" : amount(number(row, "soil_moisture_percent")) + "%");
             current.row("Rinde estimado", value(row, "estimated_yield"));
-            current.row("Zona", value(row, "zone"));
             current.row("Responsable", responsible(row));
             current.row("Rotación", value(row, "rotation"));
             current.heading("Próxima acción");
             current.row("Seguimiento del lote", value(row, "next_action"));
-            current.row("Observaciones", value(row, "notes"));
+            current.row("Notas", value(row, "notes"));
             // TODO: Conectar lecturas y formularios de labores, aplicaciones y cosecha cuando exista su servicio Android.
         } else if (animals) {
             current.heading("Animal");
-            current.row("Caravana", value(row, "tag"));
+            current.row("Rodeo", animalHerdName(row));
             current.row("Categoría", value(row, "category"));
-            current.row("Peso", row.get("weight_kg") == null ? "" : amount(number(row, "weight_kg")) + " kg");
-            current.row("Sanidad", label(value(row, "health_status")));
-            current.row("Reproducción", label(value(row, "reproductive_status")));
-            current.row("Nacimiento", dateLabel(value(row, "birth_date")));
+            current.row("Estado reproductivo", label(value(row, "reproductive_status")));
             current.row("Observaciones", value(row, "notes"));
         } else {
             current.heading("Resumen del rodeo");
             current.row("Categoría", value(row, "category"));
-            if (value(row, "_animal").isEmpty()) {
-                current.row("Cantidad", row.get("quantity") == null ? "" : amount(number(row, "quantity")) + " animales");
-                current.row("Peso promedio", row.get("average_weight_kg") == null ? "" : amount(number(row, "average_weight_kg")) + " kg");
-            } else current.row("Peso", value(row, "_weight"));
-            current.row("Ubicación", herdNote(row, "location"));
+            List<String> linked=new ArrayList<>();
+            for(Map<String,Object> animal:animalCache) if(value(row,"id").equals(value(animal,"herd_id")))
+                linked.add(or(animal,"tag","Animal")+" · "+label(value(animal,"health_status")));
+            current.row("Animales del rodeo",linked.isEmpty()?"Sin animales asociados":android.text.TextUtils.join("\n",linked));
             current.row("Observaciones", herdNote(row, "notes"));
             // TODO: Conectar animales, sanidad, reproducción, pastoreo y actividades a sus servicios reales.
         }
@@ -553,8 +590,8 @@ public abstract class OperationalFragment extends Fragment {
                     MobileUi.text(card,R.id.record_title,or(row,"name","Sin nombre"));
                     MobileUi.text(card,R.id.record_category,or(row,"category","Rodeo").toUpperCase());
                     StitchUi.badge(card,R.id.record_status,label(value(row,"status")).toUpperCase(),attention(value(row,"status")),false);
-                    MobileUi.text(card,R.id.record_quantity,amount(number(row,"quantity")));
-                    MobileUi.text(card,R.id.record_weight,row.containsKey("average_weight_kg")?amount(number(row,"average_weight_kg"))+" kg":"—");
+                    MobileUi.text(card,R.id.record_quantity,row.get("quantity")!=null?amount(number(row,"quantity")):"—");
+                    MobileUi.text(card,R.id.record_weight,row.get("average_weight_kg")!=null?amount(number(row,"average_weight_kg"))+" kg":"—");
                     MobileUi.text(card,R.id.record_location,herdNote(row,"location"));
                     card.findViewById(R.id.record_edit).setVisibility(demo?View.VISIBLE:View.GONE);
                     card.findViewById(R.id.record_delete).setVisibility(demo?View.VISIBLE:View.GONE);
@@ -569,11 +606,13 @@ public abstract class OperationalFragment extends Fragment {
                 card.setOnClickListener(v -> detail(row)); return;
             }
             String state = value(row, animals ? "health_status" : "status");
-            boolean risk = attention(state) || (module().equals("tasks") && overdue(row, LocalDate.now()));
             TextView badge = card.findViewById(R.id.record_status);
             badge.setText(label(state));
-            badge.setTextColor(requireContext().getColor(risk ? R.color.on_error_container : R.color.primary));
-            badge.setBackgroundResource(risk ? R.drawable.bg_priority_high : R.drawable.bg_mobile_badge);
+            int color = MobileUi.detailStatusColor(state);
+            badge.setTextColor(requireContext().getColor(color));
+            badge.setBackgroundResource(color==R.color.error?R.drawable.stitch_badge_error
+                : color==R.color.status_in_progress||color==R.color.secondary?R.drawable.stitch_badge_caution
+                : color==R.color.status_completed?R.drawable.stitch_badge_success:R.drawable.stitch_badge_neutral);
             MobileUi.text(card, R.id.record_title, or(row, module().equals("tasks") ? "title" : animals ? "tag" : "name", "Sin nombre"));
             String signal = "", subtitle = "", meta = "";
             ProgressBar progress = card.findViewById(R.id.record_progress);
@@ -581,13 +620,12 @@ public abstract class OperationalFragment extends Fragment {
             card.findViewById(R.id.record_metrics).setVisibility(module().equals("tasks") ? View.GONE : View.VISIBLE);
             if (module().equals("tasks")) {
                 signal = value(row, "priority").isEmpty() ? "" : "Prioridad " + label(value(row, "priority")).toLowerCase();
-                subtitle = or(row, "related_entity_name", value(row, "description"));
+                subtitle = or(row, "description", join(value(row,"zone"),value(row,"location")));
                 meta = (overdue(row, LocalDate.now()) ? "Vencida · " : "Vence · ") + dateLabel(value(row, "due_date")) + "\n" + responsible(row);
                 if (row.get("progress") != null) {
                     int amount = (int) Math.max(0, Math.min(100, number(row, "progress")));
                     progress.setVisibility(View.VISIBLE); progress.setProgress(amount);
                     progress.setContentDescription("Avance registrado: " + amount + "%");
-                    meta += "\nAvance " + amount + "%";
                 }
             } else if (module().equals("fields")) {
                 signal = row.get("area_hectares") == null ? "" : amount(number(row, "area_hectares")) + " ha";

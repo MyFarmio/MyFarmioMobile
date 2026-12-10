@@ -33,14 +33,16 @@ public final class OfflineSyncWorker extends Worker {
             try {
                 Response<List<Map<String, Object>>> response;
                 String table = table(change.module);
+                Map<String,Object> payload=new LinkedHashMap<>(change.payload);
+                if ("tasks".equals(change.module)) payload.remove("updated_by");
                 if ("create".equals(change.operation)) {
-                    response = api.upsertRecord(table, "id", change.payload).execute();
+                    response = api.upsertRecord(table, "id", payload).execute();
                 } else if ("update".equals(change.operation)) {
-                    response = api.updateRecord(table, filters(organization, change.recordId), change.payload).execute();
+                    response = api.updateRecord(table, filters(organization, change.recordId), payload).execute();
                 } else if ("delete".equals(change.operation)) {
                     Map<String, Object> deleted = new LinkedHashMap<>();
                     deleted.put("deleted_at", Instant.now().toString());
-                    deleted.put("updated_by", user);
+                    if (!"tasks".equals(change.module)) deleted.put("updated_by", user);
                     response = api.updateRecord(table, filters(organization, change.recordId), deleted).execute();
                 } else {
                     store.markFailed(change, "Operación local desconocida.");

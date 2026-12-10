@@ -20,6 +20,7 @@ import com.myfarmio.app.R;
 import com.myfarmio.app.data.demo.DemoRepository;
 import com.myfarmio.app.data.demo.RecordRepository;
 import com.myfarmio.app.data.SupabaseRecordRepository;
+import com.myfarmio.app.auth.SessionManager;
 import java.time.LocalDate;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -47,6 +48,10 @@ public final class RecordEditor {
     public RecordEditor(MobileUi.Sheet sheet, String module, Map<String,Object> record, RecordRepository repository, Runnable saved) {
         this.sheet=sheet; this.module=module; this.repository=repository; this.saved=saved;
         original = DemoRepository.copy(record);
+        if (original.get("id") == null && ("tasks".equals(module) || "fields".equals(module))) {
+            String userId = SessionManager.getInstance(sheet.body.getContext()).getUserId();
+            if (userId != null && !userId.trim().isEmpty()) original.put("responsible_user_id", userId);
+        }
         if (!(repository instanceof SupabaseRecordRepository)) sheet.row(sheet.body.getContext().getString(R.string.form_demo_title), sheet.body.getContext().getString(R.string.form_demo_local));
         int section = 0;
         for (Field field : fields(module)) {
@@ -71,16 +76,16 @@ public final class RecordEditor {
             MaterialAutoCompleteTextView select=(MaterialAutoCompleteTextView) input;
             List<String> keys=new ArrayList<>(), labels=new ArrayList<>();
             if (!field.required || field.choices.length == 0) { keys.add(""); labels.add(field.required ? context.getString(R.string.form_select_herd) : context.getString(R.string.form_unassigned)); }
-            if (field.choices.length > 0) for (String key:field.choices) { keys.add(key); labels.add(label(key)); }
+            if (field.choices.length > 0) for (String key:field.choices) { keys.add(key); labels.add("fields".equals(module)&&"status".equals(field.key)?fieldStatusLabel(key):label(key)); }
             else for (Map<String,Object> item:repository.list(field.key.equals("herd_id") ? "livestock" : "fields")) {
                 keys.add(value(item,"id")); labels.add(value(item,"name"));
             }
             int index=keys.indexOf(raw);
-            if (index < 0 && !raw.isEmpty()) { keys.add(raw); labels.add(label(raw)); index=keys.size()-1; }
+            boolean legacyValue=index<0&&!raw.isEmpty();
             if (index < 0) index=0;
             select.setAdapter(new ArrayAdapter<>(context,android.R.layout.simple_dropdown_item_1line,labels));
-            select.setText(labels.get(index),false);
-            select.setTag(keys.get(index));
+            select.setText(legacyValue?label(raw):labels.get(index),false);
+            select.setTag(legacyValue?raw:keys.get(index));
             select.setOnItemClickListener((parent,view,position,id) -> { select.setTag(keys.get(position)); layout.setError(null); });
             optionKeys.put(field.key,keys);
         } else if (DATE.equals(field.kind)) {
@@ -104,7 +109,8 @@ public final class RecordEditor {
             });
         } else {
             input.setText(raw);
-            if (NUMBER.equals(field.kind)||PERCENT.equals(field.kind)) input.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
+            if (INTEGER.equals(field.kind)) input.setInputType(InputType.TYPE_CLASS_NUMBER);
+            else if (NUMBER.equals(field.kind)||PERCENT.equals(field.kind)) input.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
             else if (MULTI.equals(field.kind)) { input.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|InputType.TYPE_TEXT_FLAG_MULTI_LINE); input.setMinLines(2); input.setMaxLines(5); }
             else { input.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES); input.setSingleLine(true); }
         }
@@ -146,10 +152,11 @@ public final class RecordEditor {
     }
     private String validate(Field field,String raw,Context context) {
         if (field.required && raw.isEmpty()) return context.getString(R.string.form_required_error);
-        if (!raw.isEmpty() && (NUMBER.equals(field.kind)||PERCENT.equals(field.kind))) {
+        if (!raw.isEmpty() && (NUMBER.equals(field.kind)||INTEGER.equals(field.kind)||PERCENT.equals(field.kind))) {
             try {
                 double value=Double.parseDouble(raw.replace(',','.'));
                 if (!Double.isFinite(value)||value<0) return context.getString(R.string.form_nonnegative_error);
+                if (INTEGER.equals(field.kind) && value != Math.rint(value)) return context.getString(R.string.form_integer_error);
                 if (PERCENT.equals(field.kind)&&value>100) return context.getString(R.string.form_percent_error);
             } catch (NumberFormatException error) { return context.getString(R.string.form_number_error); }
         }
@@ -178,11 +185,12 @@ public final class RecordEditor {
             Field field=item.getKey(); TextInputLayout layout=item.getValue(); String raw=read(field,layout);
             layout.setError(null);
             String error=validate(field,raw,sheet.body.getContext());
-            if (!raw.isEmpty() && (NUMBER.equals(field.kind)||PERCENT.equals(field.kind))) {
+            if (!raw.isEmpty() && (NUMBER.equals(field.kind)||INTEGER.equals(field.kind)||PERCENT.equals(field.kind))) {
                 try {
                     double number=Double.parseDouble(raw.replace(',','.'));
                     if (error!=null) { /* keep the localized validation message */ }
-                    else draft.put(field.key,number);
+                    else if (INTEGER.equals(field.kind)) draft.put(field.key, Long.valueOf((long) number));
+                    else draft.put(field.key, number);
                 } catch (NumberFormatException e) { error=sheet.body.getContext().getString(R.string.form_number_error); }
             } else if (raw.isEmpty()) {
                 if (!original.isEmpty() && original.containsKey(field.key)) draft.put(field.key, null);

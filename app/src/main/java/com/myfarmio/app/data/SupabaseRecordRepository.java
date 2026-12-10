@@ -3,6 +3,7 @@ package com.myfarmio.app.data;
 import android.os.Handler;
 import android.os.Looper;
 import android.content.Context;
+import android.util.Log;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -62,7 +63,7 @@ public final class SupabaseRecordRepository implements RecordRepository {
             "birth_date", "weight_kg", "health_status", "reproductive_status", "average_weight_kg", "quantity"));
         allowed.addAll(Arrays.asList("movement_type", "amount", "date", "due_date", "reference_code",
             "current_quantity", "target_quantity", "reorder_point", "expiry_date", "lot", "unit",
-            "description", "status", "module_key"));
+            "description", "status", "module_key", "storage_location"));
         Map<String, Object> out = new LinkedHashMap<>();
         for (Map.Entry<String, Object> entry : source.entrySet()) {
             if (allowed.contains(entry.getKey()) && !entry.getKey().startsWith("_")) out.put(entry.getKey(), entry.getValue());
@@ -88,11 +89,20 @@ public final class SupabaseRecordRepository implements RecordRepository {
             out.remove("category"); out.remove("finance_module");
             out.remove("payment_method"); out.remove("counterparty");
         }
+        if ("livestock".equals(module)) {
+            Map<String,Object> metadata = new LinkedHashMap<>();
+            metadata.put("kind", "myfarmio.livestock_herd.v1");
+            metadata.put("notes", text(source.get("notes")));
+            String location = text(source.get("location"));
+            if (!location.isEmpty()) metadata.put("location", location);
+            out.put("notes", new JSONObject(metadata).toString());
+            out.remove("location");
+        }
         if (create) {
             out.put("organization_id", session.getOrganizationId());
             out.put("created_by", session.getUserId());
         }
-        out.put("updated_by", session.getUserId());
+        if (!"tasks".equals(module)) out.put("updated_by", session.getUserId());
         if ("tasks".equals(module)) {
             out.put("module_key", "tasks");
             if (out.containsKey("related_entity_id")) out.put("related_entity_type", "plot");
@@ -101,6 +111,10 @@ public final class SupabaseRecordRepository implements RecordRepository {
         // Stock balance changes belong in input_movements so the web and mobile share audit history.
         if ("inventory".equals(module)) {
             out.remove("quantity"); out.remove("capacity"); out.remove("expiry");
+            if (source.containsKey("location")) {
+                out.remove("location");
+                out.put("storage_location", source.get("location"));
+            }
             if (!create) out.remove("current_quantity");
         }
         return out;
@@ -162,6 +176,8 @@ public final class SupabaseRecordRepository implements RecordRepository {
         final String recordId = id;
         Map<String, Object> payload = clean(module, record, create);
         payload.put("id", id);
+        if (create && ("tasks".equals(module) || "animals".equals(module) || "inventory".equals(module)))
+            Log.d("MyFarmioSupabase", "POST " + table + " payload fields/types: " + payloadShape(payload));
         Map<String, Object> displayRecord = new LinkedHashMap<>(record);
         String operation = create ? "create" : "update";
         if (!hasUsableNetwork()) {
@@ -181,7 +197,10 @@ public final class SupabaseRecordRepository implements RecordRepository {
                     main.post(() -> result.complete(saved, null));
                 } else if (response.code() == 408 || response.code() == 429 || response.code() >= 500) {
                     queueSave(user, org, module, recordId, operation, payload, displayRecord, result);
-                } else { String message = error(response.code()); main.post(() -> result.complete(null, message)); }
+                } else {
+                    String message = responseError(response);
+                    main.post(() -> result.complete(null, message));
+                }
             }
             @Override public void onFailure(Call<List<Map<String, Object>>> call, Throwable error) {
                 queueSave(user, org, module, recordId, operation, payload, displayRecord, result);
@@ -201,7 +220,7 @@ public final class SupabaseRecordRepository implements RecordRepository {
         }
         Map<String, Object> deleted = new HashMap<>();
         deleted.put("deleted_at", Instant.now().toString());
-        deleted.put("updated_by", user);
+        if (!"tasks".equals(module)) deleted.put("updated_by", user);
         SupabaseApiService api = SupabaseConfig.getRetrofit().create(SupabaseApiService.class);
         Call<List<Map<String, Object>>> call = api.updateRecord(table(module), filters(org, id), deleted);
         call.enqueue(new Callback<List<Map<String, Object>>>() {
@@ -268,5 +287,22 @@ public final class SupabaseRecordRepository implements RecordRepository {
         if (code == 401 || code == 403) return "No tenés permiso para modificar este registro. Revisá tu sesión.";
         if (code == 404) return "El registro ya no está disponible.";
         return "No se pudo guardar el registro (HTTP " + code + "). Revisá los datos e intentá de nuevo.";
+    }
+    private String responseError(Response<?> response) {
+        String body = "";
+        try {
+            if (response.errorBody() != null) body = response.errorBody().string();
+        } catch (java.io.IOException ignored) { }
+        if (!body.trim().isEmpty()) {
+            Log.e("MyFarmioSupabase", "HTTP " + response.code() + " response body: " + body);
+            return "Supabase respondió HTTP " + response.code() + ": " + body;
+        }
+        return error(response.code());
+    }
+    private String payloadShape(Map<String,Object> payload) {
+        List<String> fields=new ArrayList<>();
+        for(Map.Entry<String,Object> entry:payload.entrySet())
+            fields.add(entry.getKey()+":"+(entry.getValue()==null?"null":entry.getValue().getClass().getSimpleName()));
+        return fields.toString();
     }
 }

@@ -9,7 +9,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_mobile_dark"
-        android:padding="18dp"
+        android:padding="14dp"
         android:orientation="vertical">
         <TextView
             android:id="@+id/summary_value"
@@ -29,7 +29,7 @@
         android:id="@+id/summary_count"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
+        android:layout_marginTop="8dp"
         android:textAppearance="@style/MobileLabel"
         android:accessibilityLiveRegion="polite" />
 </LinearLayout>

@@ -59,7 +59,7 @@ public final class FinanceHistoryViewModel extends ViewModel {
         query.put("organization_id", "eq." + organization);
         query.put("deleted_at", "is.null");
         query.put("select", "*");
-        query.put("order", "date.desc,created_at.desc,id.desc");
+        query.put("order", "created_at.desc,id.desc");
         query.put("limit", String.valueOf(PAGE_SIZE));
         query.put("offset", String.valueOf(offset));
         SupabaseApiService api = SupabaseConfig.getRetrofit().create(SupabaseApiService.class);

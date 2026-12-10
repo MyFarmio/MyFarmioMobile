@@ -12,7 +12,6 @@ import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -23,7 +22,6 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import com.myfarmio.app.R;
 import com.myfarmio.app.data.weather.WeatherViewModel;
 
@@ -33,12 +31,13 @@ public class ClimateFragment extends Fragment {
     private ActivityResultLauncher<String[]> locationPermission;
     private LocationManager locationManager;
     private LocationListener locationListener;
-    private boolean finePermissionRequested;
+    private boolean permissionRequestMade;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Runnable locationTimeout;
 
     @Override public void onCreate(@Nullable Bundle state) {
         super.onCreate(state);
+        permissionRequestMade = state != null && state.getBoolean("climatePermissionRequested", false);
         locationPermission = registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), grants -> {
             boolean granted = Boolean.TRUE.equals(grants.get(Manifest.permission.ACCESS_COARSE_LOCATION))
                 || Boolean.TRUE.equals(grants.get(Manifest.permission.ACCESS_FINE_LOCATION));
@@ -54,10 +53,17 @@ public class ClimateFragment extends Fragment {
     @Override public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         root = view;
         weather = new ViewModelProvider(requireActivity()).get(WeatherViewModel.class);
+        view.findViewById(R.id.climate_windows_card).setVisibility(View.GONE);
+        view.findViewById(R.id.climate_crop_card).setVisibility(View.GONE);
+        view.findViewById(R.id.climate_alerts_card).setVisibility(View.GONE);
         weather.state().observe(getViewLifecycleOwner(), this::render);
         view.findViewById(R.id.climate_register).setOnClickListener(v -> refresh());
-        WeatherViewModel.State current = weather.state().getValue();
-        if (current == null) showMessage(getString(R.string.climate_location_permission_explanation));
+        refresh();
+    }
+
+    @Override public void onResume() {
+        super.onResume();
+        if (root != null) refresh();
     }
 
     private void refresh() {
@@ -67,21 +73,19 @@ public class ClimateFragment extends Fragment {
         boolean fine = ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION)
                 == PackageManager.PERMISSION_GRANTED;
         if (!coarse && !fine) {
-            showMessage(getString(R.string.climate_location_permission_prompt));
-            locationPermission.launch(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION});
+            if (!permissionRequestMade) {
+                permissionRequestMade = true;
+                showMessage(getString(R.string.climate_location_permission_prompt));
+                locationPermission.launch(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION});
+            } else showMessage(getString(R.string.climate_location_permission_denied));
             return;
         }
-        if (coarse && !fine && !finePermissionRequested) {
-            finePermissionRequested = true;
-            showMessage(getString(R.string.climate_location_precise_prompt));
-            locationPermission.launch(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION});
-            return;
-        }
+        if (locationListener != null) return;
         locate();
     }
 
     private void locate() {
-        if (!isAdded() || root == null) return;
+        if (!isAdded() || root == null || locationListener != null) return;
         locationManager = (LocationManager) requireContext().getSystemService(Context.LOCATION_SERVICE);
         if (locationManager == null) {
             showMessage(getString(R.string.climate_location_enable));
@@ -151,15 +155,6 @@ public class ClimateFragment extends Fragment {
         text(R.id.climate_water_legend, getString(R.string.climate_water_soil_legend, state.soilMoisture));
         root.findViewById(R.id.climate_water_progress).setVisibility(state.soilMoisture.startsWith("Sin ") ? View.GONE : View.VISIBLE);
         com.myfarmio.app.ui.common.StitchUi.progress(root, R.id.climate_water_progress, state.soilPercent);
-        text(R.id.climate_plot, getString(R.string.climate_general_plot));
-        text(R.id.climate_crop, getString(R.string.climate_no_crop));
-        text(R.id.climate_stage, getString(R.string.climate_no_plot));
-        text(R.id.climate_recommendation, getString(R.string.climate_crop_recommendation_unavailable));
-        LinearLayout windows = root.findViewById(R.id.climate_windows);
-        LinearLayout alerts = root.findViewById(R.id.climate_alerts);
-        windows.removeAllViews(); alerts.removeAllViews();
-        empty(windows, getString(R.string.climate_weather_forecast_note));
-        empty(alerts, getString(R.string.climate_weather_alerts_empty));
         if (state.error != null) showMessage(state.error);
         else if (!state.loading) showMessage(getString(R.string.climate_weather_source));
         com.google.android.material.button.MaterialButton button = root.findViewById(R.id.climate_register);
@@ -174,17 +169,16 @@ public class ClimateFragment extends Fragment {
     private void showMessage(String message) {
         if (root != null) text(R.id.climate_note, message);
     }
-    private void empty(LinearLayout parent, String message) {
-        TextView text = new TextView(requireContext());
-        text.setTextAppearance(R.style.StitchBody); text.setText(message); text.setPadding(0, 16, 0, 0);
-        parent.addView(text);
-    }
     private void stopLocationUpdates() {
         if (locationTimeout != null) { handler.removeCallbacks(locationTimeout); locationTimeout = null; }
         if (locationManager != null && locationListener != null) {
             try { locationManager.removeUpdates(locationListener); } catch (SecurityException ignored) { }
             locationListener = null;
         }
+    }
+    @Override public void onSaveInstanceState(@NonNull Bundle out) {
+        out.putBoolean("climatePermissionRequested", permissionRequestMade);
+        super.onSaveInstanceState(out);
     }
     @Override public void onDestroyView() {
         stopLocationUpdates(); root = null; super.onDestroyView();

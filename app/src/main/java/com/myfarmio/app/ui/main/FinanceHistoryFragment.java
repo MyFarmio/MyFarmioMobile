@@ -79,9 +79,7 @@ public final class FinanceHistoryFragment extends Fragment {
             FinanceHistoryViewModel.State state = model.state.getValue();
             if (state != null) for (Map<String,Object> row : state.rows) rows.add(SupabaseRecordRepository.normalizeFinanceRow(row));
         }
-        rows.sort(Comparator.comparing((Map<String,Object> row)->value(row,"date"),Collections.reverseOrder())
-            .thenComparing(row->value(row,"created_at"),Collections.reverseOrder())
-            .thenComparing(row->value(row,"id"),Collections.reverseOrder()));
+        rows.sort((left,right)->value(right,"created_at").compareTo(value(left,"created_at")));
         return rows;
     }
 
@@ -136,13 +134,14 @@ public final class FinanceHistoryFragment extends Fragment {
         String status=value(row,"status");
         sheet.detailHeader(MobileUi.detailIcon("finance"),or(row,"description","Movimiento"),label(status),MobileUi.detailStatusColor(status));
         sheet.metricRow(R.drawable.st_payments,R.string.detail_amount,(value(row,"currency").isEmpty()?"":value(row,"currency")+" ")+amount(number(row,"amount")),R.drawable.st_calendar_month,R.string.detail_date,dateLabel(value(row,"date")));
-        sheet.row("Tipo","income".equals(value(row,"movement_type"))?"Ingreso":"Gasto");
-        sheet.row("Importe",(value(row,"currency").isEmpty()?"":value(row,"currency")+" ")+amount(number(row,"amount")));
-        sheet.row("Fecha",dateLabel(value(row,"date")));
-        if (!value(row,"category").isEmpty()) sheet.row("Categoría",value(row,"category"));
-        if (!value(row,"counterparty").isEmpty()) sheet.row("Contraparte",value(row,"counterparty"));
-        if (!value(row,"notes").isEmpty()) sheet.row("Notas",value(row,"notes"));
-        sheet.row("Estado",value(row,"status"));
+        sheet.row("Tipo de movimiento","income".equals(value(row,"movement_type"))?"Ingreso":"Gasto");
+        sheet.row("Categoría",value(row,"category"));
+        sheet.row("Fecha de vencimiento",dateLabel(value(row,"due_date")));
+        sheet.row("Área/módulo asociado",value(row,"finance_module"));
+        sheet.row("Método de pago",value(row,"payment_method"));
+        sheet.row("Contraparte",value(row,"counterparty"));
+        sheet.row("Referencia / Comprobante",value(row,"reference_code"));
+        sheet.row("Observaciones",value(row,"notes"));
         sheet.primary("Cerrar",sheet::dismiss);
         sheet.show();
     }

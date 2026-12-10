@@ -33,14 +33,30 @@ public final class RecordText {
     }
     public static String label(String key) {
         switch (key) {
-            case "healthy": return "Sano";
+            case "healthy": return "Al día";
+            case "observation": return "En observación";
+            case "health_risk": return "Riesgo sanitario";
             case "treatment": return "En tratamiento";
             case "open": return "Vacía";
             case "pregnant": return "Preñada";
             case "served": return "Servida";
             case "dry": return "Seca";
-            case "calving": return "Parición";
+            case "calving": return "En parto";
             case "pending": return "Pendiente";
+            case "paid": return "Pagado";
+            case "collected": return "Cobrado";
+            case "scheduled": return "Programado";
+            case "overdue": return "Vencido";
+            case "income": return "Ingreso";
+            case "expense": return "Gasto";
+            case "attention": return "Riesgo sanitario";
+            case "quarantine": return "En cuarentena";
+            case "deceased": return "Fallecido";
+            case "sold": return "Vendido";
+            case "lactating": return "En lactancia";
+            case "breeding": return "En servicio";
+            case "not_applicable": return "No corresponde";
+            case "ok": return "Disponible";
             case "planned": return "Planificada";
             case "in_progress": return "En progreso";
             case "in_review": return "En revisión";
@@ -50,21 +66,69 @@ public final class RecordText {
             case "medium": return "Media";
             case "high": return "Alta";
             case "urgent": return "Crítica";
-            case "optimal": case "active": return "Óptimo";
+            case "optimal": return "Óptimo";
+            case "active": return "Activo";
+            case "todo": return "Pendiente";
+            case "draft": return "Borrador";
+            case "archived": return "Archivado";
+            case "assigned": return "Asignada";
+            case "waiting": return "En espera";
             case "monitoring": case "watch": case "warning": case "vigilar": return "En seguimiento";
-            case "issue": case "problem": return "Con problema";
-            case "harvest": case "harvesting": return "Cosecha";
+            case "issue": case "problem": return "Problema";
+            case "harvest": case "harvesting": return "Listo para cosecha";
             case "resting": case "rest": return "Descanso";
             case "inactive": return "Inactivo";
             case "delayed": return "Atrasado";
             case "stable": case "estable": return "Estable";
-            case "critical": case "sick": case "critico": return "Crítico";
+            case "critical": case "critico": return "Crítico";
+            case "sick": return "Enfermo";
+            case "herbicidas": return "Herbicidas";
+            case "fungicidas": return "Fungicidas";
+            case "insecticidas": return "Insecticidas";
+            case "otros": return "Otros";
+            case "ventas": return "Ventas";
+            case "venta_granos": return "Venta de granos";
+            case "venta_hacienda": return "Venta de hacienda";
+            case "servicios_prestados": return "Servicios prestados";
+            case "alquileres": return "Alquileres";
+            case "otros_ingresos": return "Otros ingresos";
+            case "insumos": return "Insumos";
+            case "semillas": return "Semillas";
+            case "fertilizantes": return "Fertilizantes";
+            case "agroquimicos": return "Agroquímicos";
+            case "maquinaria": return "Maquinaria";
+            case "sanidad": return "Sanidad";
+            case "alimentacion_animal": return "Alimentación animal";
+            case "combustible": return "Combustible";
+            case "servicios": return "Servicios";
+            case "servicios_contratados": return "Servicios contratados";
+            case "transporte": return "Transporte";
+            case "mano_obra": return "Mano de obra";
+            case "mantenimiento": return "Mantenimiento";
+            case "impuestos": return "Impuestos";
+            case "salarios": return "Salarios";
+            case "general": return "General";
+            case "agricultura": return "Agricultura";
+            case "ganaderia": return "Ganadería";
+            case "administracion": return "Administración";
+            case "transferencia": return "Transferencia";
+            case "efectivo": return "Efectivo";
+            case "tarjeta": return "Tarjeta";
+            case "cheque": return "Cheque";
+            case "mercado_pago": return "Mercado Pago";
+            case "cuenta_corriente": return "Cuenta corriente";
+            case "canje": return "Canje";
+            case "otro": return "Otro";
             default: return key.isEmpty() ? "Sin estado" : key.replace('_', ' ');
         }
     }
+    public static String fieldStatusLabel(String key) {
+        if ("monitoring".equals(key)) return "Monitoreo";
+        return label(key);
+    }
     public static boolean attention(String status) {
         return status.equals("issue") || status.equals("problem") || status.equals("monitoring")
-            || status.equals("critical") || status.equals("sick") || status.equals("urgent")
+            || status.equals("health_risk") || status.equals("critical") || status.equals("sick") || status.equals("treatment") || status.equals("observation") || status.equals("urgent")
             || status.equals("watch") || status.equals("warning") || status.equals("critico") || status.equals("vigilar");
     }
     public static LocalDate date(String raw) {

@@ -98,16 +98,15 @@ public class SecondaryFragment extends Fragment {
                     row.put("quantity",raw.get("current_quantity"));
                     row.put("capacity",raw.get("target_quantity"));
                     row.put("expiry",raw.get("expiry_date"));
+                    Object storage=raw.get("location");
+                    if(storage==null||String.valueOf(storage).trim().isEmpty()) storage=raw.get("storage_location");
+                    row.put("depot",storage);
+                    row.put("location",storage);
                 }
                 result.add(row);
             }
         }
-        if (finance) result.sort((left,right) -> {
-            int byDate = value(right,"date").compareTo(value(left,"date"));
-            if (byDate != 0) return byDate;
-            int byCreated = value(right,"created_at").compareTo(value(left,"created_at"));
-            return byCreated != 0 ? byCreated : value(right,"id").compareTo(value(left,"id"));
-        });
+        result.sort((left,right)->value(right,"created_at").compareTo(value(left,"created_at")));
         return result;
     }
     private MobileUi.Sheet open(String title) { if(sheet!=null)sheet.dismiss(); sheet=new MobileUi.Sheet(requireContext(),title); return sheet; }
@@ -133,9 +132,25 @@ public class SecondaryFragment extends Fragment {
         MobileUi.Sheet current=open(itemTitle);
         current.detailHeader(MobileUi.detailIcon(finance?"finance":"inventory"),itemTitle,label(status),MobileUi.detailStatusColor(status));
         if(finance) current.metricRow(R.drawable.st_payments,R.string.detail_amount,(value(row,"currency").isEmpty()?"":value(row,"currency")+" ")+amount(number(row,"amount")),R.drawable.st_calendar_month,R.string.detail_date,dateLabel(value(row,"date")));
-        else current.metricRow(R.drawable.st_inventory_2,R.string.detail_stock,amount(number(row,"quantity"))+" "+value(row,"unit"),R.drawable.st_warehouse,R.string.detail_depot,value(row,"depot"));
-        if(finance) { current.row("Importe",(value(row,"currency").isEmpty()?"":value(row,"currency")+" ")+amount(number(row,"amount"))); current.row("Fecha",dateLabel(value(row,"date"))); current.row("Estado",value(row,"status")); }
-        else { current.row("Existencias",amount(number(row,"quantity"))+" "+value(row,"unit")); current.row("Lote",value(row,"lot")); current.row("Ubicación",value(row,"depot")); }
+        else current.metricRow(R.drawable.st_inventory_2,R.string.detail_stock,amount(number(row,"quantity"))+" "+value(row,"unit"),R.drawable.st_warehouse,R.string.form_storage_location,value(row,"depot"));
+        if(finance) {
+            current.row("Tipo de movimiento","income".equals(value(row,"movement_type"))?"Ingreso":"Gasto");
+            current.row("Categoría",label(value(row,"category")));
+            current.row("Fecha de vencimiento",dateLabel(value(row,"due_date")));
+            current.row("Área/módulo asociado",label(value(row,"finance_module")));
+            current.row("Método de pago",label(value(row,"payment_method")));
+            current.row("Contraparte",value(row,"counterparty"));
+            current.row("Referencia / Comprobante",value(row,"reference_code"));
+            current.row("Observaciones",value(row,"notes"));
+        } else {
+            current.row("Categoría",label(value(row,"category")));
+            current.row("Lote",value(row,"lot"));
+            current.row("Stock objetivo",value(row,"capacity"));
+            current.row("Unidad de medida",value(row,"unit"));
+            current.row("Punto de reposición",value(row,"reorder_point"));
+            current.row("Vencimiento",dateLabel(value(row,"expiry_date")));
+            current.row("Observaciones",value(row,"observations"));
+        }
         if(workspace.isDemo()) {
             current.primary("Editar en demo",()->edit(row));
             current.danger("Eliminar de la demo",()->new MaterialAlertDialogBuilder(requireContext()).setTitle("¿Eliminar este registro local?")
@@ -212,9 +227,10 @@ public class SecondaryFragment extends Fragment {
         MobileUi.Sheet current=open(category); int count=0;
         for(Map<String,Object> row:rows()) {
             String status=value(row,"status");
-            boolean matches=workspace.isDemo()?category.equals(value(row,"category"))
-                :"Total".equals(category)||"Disponibles".equals(category)&&"ok".equals(status)
-                    ||"Bajo".equals(category)&&"low".equals(status)||"Críticos".equals(category)&&"critical".equals(status);
+            boolean matches="Total".equals(category)
+                ||"Disponibles".equals(category)&&goodStockStatus(status)
+                ||"Bajo".equals(category)&&"low".equals(status)
+                ||"Críticos".equals(category)&&"critical".equals(status);
             if(matches) {count++;current.button(value(row,"name")+" · "+amount(number(row,"quantity"))+" "+value(row,"unit"),()->detail(row));}
         }
         if(count==0) current.row("Sin insumos","No hay registros en este estado.");
@@ -293,28 +309,22 @@ public class SecondaryFragment extends Fragment {
         boolean demo=workspace.isDemo(); List<Map<String,Object>> all=rows();
         int[] ids={R.id.category_seeds_count,R.id.category_fertilizer_count,R.id.category_health_count,R.id.category_fuel_count};
         int ready=0,low=0,critical=0;
-        for(Map<String,Object> row:all) {String status=value(row,"status");if("ok".equals(status))ready++;else if("low".equals(status))low++;else if("critical".equals(status))critical++;}
+        for(Map<String,Object> row:all) {String status=value(row,"status");if(goodStockStatus(status))ready++;else if("low".equals(status))low++;else if("critical".equals(status))critical++;}
         MobileUi.text(root,ids[0],String.valueOf(all.size())); MobileUi.text(root,ids[1],String.valueOf(ready));
         MobileUi.text(root,ids[2],String.valueOf(low)); MobileUi.text(root,ids[3],String.valueOf(critical));
-        LinearLayout supplies=root.findViewById(R.id.inventory_records), history=root.findViewById(R.id.inventory_history); supplies.removeAllViews();history.removeAllViews();
-        int alerts=0;
+        LinearLayout supplies=root.findViewById(R.id.inventory_records), recent=root.findViewById(R.id.inventory_recent), history=root.findViewById(R.id.inventory_history);
+        supplies.removeAllViews(); recent.removeAllViews(); history.removeAllViews();
+        List<Map<String,Object>> criticalRows=new ArrayList<>(), recentRows=new ArrayList<>();
         for(Map<String,Object> row:all) {
-            double ratio=number(row,"capacity")>0?number(row,"quantity")/number(row,"capacity"):"critical".equals(value(row,"status"))?0:"low".equals(value(row,"status"))?0.3:1;
-            boolean attention="low".equals(value(row,"status"))||"critical".equals(value(row,"status"))||ratio<0.5;
-            if(attention) alerts++;
-            {
-                View card=getLayoutInflater().inflate(R.layout.item_stitch_supply,supplies,false);
-                boolean criticalStatus="critical".equals(value(row,"status"))||ratio<=0.15;
-                StitchUi.badge(card,R.id.supply_status,attention?(criticalStatus?"CRÍTICO":"BAJO"):"OK",attention,criticalStatus);
-                MobileUi.text(card,R.id.supply_lot,"Lote "+value(row,"lot")+" · Vence "+value(row,"expiry"));
-                MobileUi.text(card,R.id.supply_name,value(row,"name"));
-                MobileUi.text(card,R.id.supply_quantity,amount(number(row,"quantity"))+" / "+amount(number(row,"capacity"))+" "+value(row,"unit"));
-                MobileUi.text(card,R.id.supply_ratio,amount(ratio*100)+"% disponible");
-                StitchUi.progress(card,R.id.supply_progress,ratio*100);
-                ((ProgressBar)card.findViewById(R.id.supply_progress)).setProgressTintList(android.content.res.ColorStateList.valueOf(requireContext().getColor(criticalStatus?R.color.error:R.color.secondary)));
-                card.setOnClickListener(v->detail(row));supplies.addView(card);
-            }
+            String status=value(row,"status");
+            if("critical".equals(status)) criticalRows.add(row);
+            else if(goodStockStatus(status)) recentRows.add(row);
         }
+        recentRows.sort((left,right)->value(right,"created_at").compareTo(value(left,"created_at")));
+        for(Map<String,Object> row:criticalRows) addSupplyCard(supplies,row);
+        for(Map<String,Object> row:recentRows) addSupplyCard(recent,row);
+        if(criticalRows.isEmpty()) empty(supplies,"No hay insumos marcados como críticos.");
+        if(recentRows.isEmpty()) empty(recent,"No hay insumos en buen estado.");
         if(demo) for(Map<String,Object> movement:workspace.records().list("inventory_movements")) {
             View card=getLayoutInflater().inflate(R.layout.item_stitch_stock_movement,history,false);
             MobileUi.text(card,R.id.stock_name,value(movement,"name"));
@@ -324,13 +334,29 @@ public class SecondaryFragment extends Fragment {
             card.setOnClickListener(v->info(value(movement,"name"),value(movement,"kind")+" · Movimiento local registrado el "+dateLabel(value(movement,"date"))));
             history.addView(card);
         }
-        MobileUi.text(root,R.id.inventory_alert_count,alerts+" ALERTAS");
+        MobileUi.text(root,R.id.inventory_alert_count,critical+" CRÍTICOS");
         MobileUi.text(root,R.id.inventory_depot,all.size()+" insumos");
         if(all.isEmpty() && demo)empty(supplies,"No hay insumos registrados.");
         if(history.getChildCount()==0)empty(history,"Todavía no hay registros para mostrar.");
         CollectionViewModel.State state=model.state.getValue();
         if(!demo&&state!=null&&state.error!=null)MobileUi.state(root,"No pudimos cargar inventario",state.error,"Reintentar",this::reload);
         else if(!demo&&state!=null&&!state.loading&&all.isEmpty())MobileUi.state(root,"Sin registros visibles","No hay insumos disponibles. Creá desde el botón +.",null,null);
+    }
+    private boolean goodStockStatus(String status) { return "ok".equals(status)||"healthy".equals(status); }
+    private void addSupplyCard(LinearLayout parent,Map<String,Object> row) {
+        View card=getLayoutInflater().inflate(R.layout.item_stitch_supply,parent,false);
+        boolean criticalStatus="critical".equals(value(row,"status"));
+        boolean cautionStatus="low".equals(value(row,"status"));
+        StitchUi.badge(card,R.id.supply_status,label(value(row,"status")).toUpperCase(),cautionStatus,criticalStatus);
+        MobileUi.text(card,R.id.supply_lot,"Lote "+value(row,"lot")+" · Vence "+value(row,"expiry"));
+        MobileUi.text(card,R.id.supply_name,value(row,"name"));
+        MobileUi.text(card,R.id.supply_quantity,amount(number(row,"quantity"))+" / "+amount(number(row,"capacity"))+" "+value(row,"unit"));
+        double ratio=number(row,"capacity")>0?number(row,"quantity")/number(row,"capacity"):1;
+        double percent=Math.max(0,Math.min(100,ratio*100));
+        MobileUi.text(card,R.id.supply_ratio,amount(percent)+"% disponible");
+        StitchUi.progress(card,R.id.supply_progress,percent);
+        ((ProgressBar)card.findViewById(R.id.supply_progress)).setProgressTintList(android.content.res.ColorStateList.valueOf(requireContext().getColor(criticalStatus?R.color.error:cautionStatus?R.color.secondary:R.color.status_completed)));
+        card.setOnClickListener(v->detail(row)); parent.addView(card);
     }
     private void export() {
         if(!workspace.isDemo()) { info("Reportes financieros","Los reportes de tu organización están disponibles en la web.");return; }

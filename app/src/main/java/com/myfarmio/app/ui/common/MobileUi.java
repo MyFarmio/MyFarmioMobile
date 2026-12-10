@@ -64,9 +64,11 @@ public final class MobileUi {
     public static int detailStatusColor(String status) {
         if (status==null) return R.color.primary_container;
         switch(status) {
-            case "completed": case "done": case "paid": case "collected": case "healthy": case "optimal": return R.color.status_completed;
-            case "cancelled": case "overdue": case "critical": case "sick": case "issue": case "problem": return R.color.error;
-            case "in_progress": case "planned": return R.color.status_in_progress;
+              case "completed": case "done": case "paid": case "collected": case "healthy": case "optimal": case "ok": return R.color.status_completed;
+              case "cancelled": case "overdue": case "critical": case "sick": case "health_risk": case "issue": case "problem": return R.color.error;
+              case "observation": case "treatment": case "monitoring": return R.color.secondary;
+              case "in_progress": case "planned": return R.color.status_in_progress;
+              case "low": case "in_review": case "attention": return R.color.secondary;
             case "pending": case "inactive": return R.color.status_pending;
             default: return R.color.primary_container;
         }

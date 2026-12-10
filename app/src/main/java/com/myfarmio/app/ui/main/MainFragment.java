@@ -93,7 +93,7 @@ public class MainFragment extends Fragment {
         view.findViewById(R.id.header_profile).setOnClickListener(v -> destination(R.id.nav_perfil));
         view.findViewById(R.id.header_weather).setOnClickListener(v -> destination(R.id.nav_clima));
         view.findViewById(R.id.header_back).setOnClickListener(v -> {
-            if (navController != null && !navController.navigateUp()) destination(R.id.nav_dashboard);
+            if (navController != null && !navController.navigateUp()) destination(R.id.nav_tareas);
         });
         host = (NavHostFragment) getChildFragmentManager().findFragmentById(R.id.main_nav_host);
         if (host == null) return;
@@ -109,11 +109,11 @@ public class MainFragment extends Fragment {
             closeSpeedDial();
             MobileUi.transitionPage(view.findViewById(R.id.main_nav_host));
             int id = destination.getId();
-            if (id == R.id.nav_dashboard || id == R.id.nav_campos || id == R.id.nav_ganado
+            if (id == R.id.nav_tareas || id == R.id.nav_campos || id == R.id.nav_ganado
                 || id == R.id.nav_inventario || id == R.id.nav_finanzas) animateSelectedTab(bottomNav);
             bottomNav.setTag(R.id.nav_perfil, id == R.id.nav_perfil);
             bottomNav.setVisibility(id == R.id.nav_perfil ? View.GONE : View.VISIBLE);
-            boolean secondary = id == R.id.nav_perfil || id == R.id.nav_clima || id == R.id.nav_tareas || id == R.id.nav_finance_history;
+            boolean secondary = id == R.id.nav_perfil || id == R.id.nav_clima || id == R.id.nav_finance_history;
             view.findViewById(R.id.header_back).setVisibility(secondary ? View.VISIBLE : View.GONE);
             view.findViewById(R.id.header_weather).setVisibility(id == R.id.nav_perfil ? View.GONE : View.VISIBLE);
             view.findViewById(R.id.main_fab).setVisibility(id == R.id.nav_perfil || id == R.id.nav_clima || id == R.id.nav_finance_history ? View.GONE : View.VISIBLE);
@@ -127,7 +127,13 @@ public class MainFragment extends Fragment {
         };
         navController.addOnDestinationChangedListener(destinationListener);
         FloatingActionButton fab = view.findViewById(R.id.main_fab);
-        fab.setOnClickListener(v -> setSpeedDial(!speedDialOpen));
+        fab.setOnClickListener(v -> {
+            int current = navController == null || navController.getCurrentDestination() == null
+                ? R.id.nav_tareas : navController.getCurrentDestination().getId();
+            if (current == R.id.nav_ganado) setSpeedDial(!speedDialOpen);
+            else if (current == R.id.nav_campos || current == R.id.nav_tareas) quickCreate(current, false);
+            else if (current == R.id.nav_inventario || current == R.id.nav_finanzas) quickSecondary(current);
+        });
         view.findViewById(R.id.fab_scrim).setOnClickListener(v -> closeSpeedDial());
         view.findViewById(R.id.fab_field).setOnClickListener(v -> quickCreate(R.id.nav_campos, false));
         view.findViewById(R.id.fab_task).setOnClickListener(v -> quickCreate(R.id.nav_tareas, false));
@@ -170,13 +176,15 @@ public class MainFragment extends Fragment {
     }
     private void configureFabActions(int destinationId) {
         if (root == null) return;
-        boolean dashboard = destinationId == R.id.nav_dashboard;
-        root.findViewById(R.id.fab_field).setVisibility(dashboard || destinationId == R.id.nav_campos ? View.VISIBLE : View.GONE);
-        root.findViewById(R.id.fab_task).setVisibility(dashboard || destinationId == R.id.nav_tareas ? View.VISIBLE : View.GONE);
-        root.findViewById(R.id.fab_animal).setVisibility(dashboard || destinationId == R.id.nav_ganado ? View.VISIBLE : View.GONE);
-        root.findViewById(R.id.fab_herd).setVisibility(dashboard || destinationId == R.id.nav_ganado ? View.VISIBLE : View.GONE);
-        root.findViewById(R.id.fab_supply).setVisibility(dashboard || destinationId == R.id.nav_inventario ? View.VISIBLE : View.GONE);
-        root.findViewById(R.id.fab_movement).setVisibility(dashboard || destinationId == R.id.nav_finanzas ? View.VISIBLE : View.GONE);
+        boolean livestock = destinationId == R.id.nav_ganado;
+        root.findViewById(R.id.fab_field).setVisibility(View.GONE);
+        root.findViewById(R.id.fab_task).setVisibility(View.GONE);
+        root.findViewById(R.id.fab_animal).setVisibility(livestock ? View.VISIBLE : View.GONE);
+        root.findViewById(R.id.fab_herd).setVisibility(livestock ? View.VISIBLE : View.GONE);
+        root.findViewById(R.id.fab_supply).setVisibility(View.GONE);
+        root.findViewById(R.id.fab_movement).setVisibility(View.GONE);
+        View fab = root.findViewById(R.id.main_fab);
+        fab.setContentDescription(livestock ? "Elegir qué agregar" : "Agregar registro");
     }
     private void quickSecondary(int route) {
         closeSpeedDial(); destination(route);

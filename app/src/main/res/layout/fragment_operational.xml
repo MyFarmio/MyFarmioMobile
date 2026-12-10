@@ -49,6 +49,13 @@
             <com.google.android.material.textfield.TextInputLayout android:id="@+id/collection_search_box" style="@style/MobileInput" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" app:hintEnabled="false" app:endIconMode="clear_text" app:startIconDrawable="@drawable/ic_search">
                 <com.google.android.material.textfield.TextInputEditText android:id="@+id/collection_search" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:textSize="13sp" android:fontFamily="@font/inter" android:singleLine="true" android:imeOptions="actionSearch" android:inputType="text" />
             </com.google.android.material.textfield.TextInputLayout>
+            <LinearLayout android:id="@+id/collection_toolbar" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp">
+                <com.google.android.material.button.MaterialButton android:id="@+id/collection_filter" style="@style/StitchButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Filtrar" app:icon="@drawable/st_tune" />
+            </LinearLayout>
+            <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/collection_kind" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:visibility="gone" app:singleSelection="true" app:selectionRequired="true">
+                <com.google.android.material.button.MaterialButton android:id="@+id/kind_herds" style="@style/StitchButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Rodeos" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/kind_animals" style="@style/StitchButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Animales" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
             <LinearLayout android:id="@+id/collection_feedback" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
                 <include layout="@layout/include_mobile_skeleton" />
                 <include layout="@layout/include_mobile_state" />
@@ -84,14 +91,6 @@
                 </LinearLayout>
                 <TextView android:id="@+id/collection_extra_more" style="@style/StitchBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
             </LinearLayout>
-            <LinearLayout android:id="@+id/collection_toolbar" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="16dp">
-                <com.google.android.material.button.MaterialButton android:id="@+id/collection_filter" style="@style/StitchButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Filtrar" app:icon="@drawable/st_tune" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/collection_options" style="@style/StitchButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Opciones" app:icon="@drawable/st_expand_more" />
-            </LinearLayout>
-            <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/collection_kind" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:visibility="gone" app:singleSelection="true" app:selectionRequired="true">
-                <com.google.android.material.button.MaterialButton android:id="@+id/kind_herds" style="@style/StitchButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Rodeos" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/kind_animals" style="@style/StitchButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Animales" />
-            </com.google.android.material.button.MaterialButtonToggleGroup>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>

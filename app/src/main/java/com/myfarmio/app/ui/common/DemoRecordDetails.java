@@ -21,15 +21,23 @@ public final class DemoRecordDetails {
         sheet.row("DEMOSTRACIÓN", "Guardado solo en memoria durante esta sesión.");
         String title=or(row,"title",or(row,"name",or(row,"description",value(row,"tag"))));
         String status="animals".equals(module)?value(row,"health_status"):value(row,"status");
-        sheet.detailHeader(MobileUi.detailIcon(module),title,label(status),MobileUi.detailStatusColor(status));
+        sheet.detailHeader(MobileUi.detailIcon(module),title,"fields".equals(module)?fieldStatusLabel(status):label(status),MobileUi.detailStatusColor(status));
         if ("fields".equals(module)) sheet.metricRow(R.drawable.st_grass,R.string.detail_crop,value(row,"current_crop"),R.drawable.st_map,R.string.detail_area,row.get("area_hectares")==null?"":amount(number(row,"area_hectares"))+" ha");
         else if ("livestock".equals(module)) sheet.metricRow(R.drawable.st_pets,R.string.detail_animals,row.get("quantity")==null?"":amount(number(row,"quantity")),R.drawable.st_speed,R.string.detail_average_weight,row.get("average_weight_kg")==null?"":amount(number(row,"average_weight_kg"))+" kg");
         else if ("animals".equals(module)) sheet.metricRow(R.drawable.st_speed,R.string.detail_weight,row.get("weight_kg")==null?"":amount(number(row,"weight_kg"))+" kg",R.drawable.st_pets,R.string.detail_category,value(row,"category"));
         else if ("finance".equals(module)) sheet.metricRow(R.drawable.st_payments,R.string.detail_amount,amount(number(row,"amount")),R.drawable.st_calendar_month,R.string.detail_date,dateLabel(value(row,"date")));
         else if ("inventory".equals(module)) sheet.metricRow(R.drawable.st_inventory_2,R.string.detail_quantity,amount(number(row,"current_quantity"))+" "+value(row,"unit"),R.drawable.st_schedule,R.string.detail_expiry,dateLabel(value(row,"expiry_date")));
         else if ("tasks".equals(module)) sheet.metricRow(R.drawable.st_schedule,R.string.detail_expiry,dateLabel(value(row,"due_date")),R.drawable.st_task_alt,R.string.detail_progress,amount(number(row,"progress"))+"%");
+        Set<String> summaryFields = new HashSet<>();
+        if ("fields".equals(module)) summaryFields.addAll(Arrays.asList("name","status","current_crop", "area_hectares"));
+        else if ("livestock".equals(module)) summaryFields.addAll(Arrays.asList("name","status","quantity", "average_weight_kg"));
+        else if ("animals".equals(module)) summaryFields.addAll(Arrays.asList("tag","health_status","weight_kg", "birth_date", "category"));
+        else if ("finance".equals(module)) summaryFields.addAll(Arrays.asList("description","status","amount", "date"));
+        else if ("inventory".equals(module)) summaryFields.addAll(Arrays.asList("name","current_quantity", "expiry_date"));
+        else if ("tasks".equals(module)) summaryFields.addAll(Arrays.asList("title","status","due_date", "progress"));
         int section=0;
         for (RecordFormSchema.Field field:RecordFormSchema.fields(module)) {
+            if (summaryFields.contains(field.key)) continue;
             if (section!=field.sectionRes) { section=field.sectionRes; sheet.heading(sheet.body.getContext().getString(section)); }
             String text=value(row,field.key);
             if ("related_entity_id".equals(field.key)) text=value(row,"related_entity_name");
@@ -39,8 +47,6 @@ public final class DemoRecordDetails {
             sheet.row(sheet.body.getContext().getString(field.labelRes),text);
         }
         if ("livestock".equals(module)) {
-            sheet.row("Animales registrados",amount(number(row,"quantity")));
-            sheet.row("Peso promedio",row.containsKey("average_weight_kg") ? amount(number(row,"average_weight_kg"))+" kg" : "");
             sheet.row("Actividad y pastoreo","Los eventos sanitarios, pesajes históricos y pastoreo todavía no tienen un servicio móvil conectado.");
         }
         if ("fields".equals(module)) sheet.row("Labores, aplicaciones y cosecha","El lote y sus tareas asociadas están disponibles en esta demo. Las aplicaciones y proyecciones quedan pendientes de integración.");
