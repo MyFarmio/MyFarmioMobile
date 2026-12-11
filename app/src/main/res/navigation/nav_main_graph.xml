@@ -10,6 +10,38 @@
         android:label="Tareas" />
 
     <fragment
+        android:id="@+id/nav_task_detail"
+        android:name="com.myfarmio.app.ui.tasks.TaskDetailFragment"
+        android:label="Detalle de tarea">
+        <argument android:name="task_data" app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_field_detail"
+        android:name="com.myfarmio.app.ui.fields.FieldDetailFragment"
+        android:label="Detalle de lote">
+        <argument android:name="plot_data" app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_inventory_detail"
+        android:name="com.myfarmio.app.ui.main.InventoryDetailFragment"
+        android:label="Detalle de insumo">
+        <argument android:name="inventory_data" app:argType="string" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/nav_livestock_detail"
+        android:name="com.myfarmio.app.ui.livestock.LivestockDetailFragment"
+        android:label="Detalle de ganado">
+        <argument android:name="record_kind" app:argType="string" />
+        <argument android:name="record_data" app:argType="string" />
+        <argument android:name="animals_data" app:argType="string" android:defaultValue="[]" />
+        <argument android:name="animals_loaded" app:argType="boolean" android:defaultValue="false" />
+        <argument android:name="herd_data" app:argType="string" android:defaultValue="" />
+    </fragment>
+
+    <fragment
         android:id="@+id/nav_campos"
         android:name="com.myfarmio.app.ui.fields.FieldsFragment"
         android:label="Campos" />

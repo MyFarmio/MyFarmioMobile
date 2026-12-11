@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="8dp"
+    android:orientation="vertical"
+    android:padding="16dp"
+    android:background="@drawable/bg_stitch_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <TextView android:id="@+id/record_title" style="@style/StitchSection" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+        <TextView android:id="@+id/record_status" style="@style/StitchBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingHorizontal="9dp" android:paddingVertical="5dp" android:background="@drawable/stitch_badge_success" />
+    </LinearLayout>
+    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="10dp" android:layout_marginBottom="8dp" android:background="@color/stitch_divider" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:baselineAligned="false">
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView style="@style/StitchSmall" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Cabezas" />
+            <TextView android:id="@+id/record_quantity" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="@color/on_surface" android:textSize="16sp" android:fontFamily="@font/manrope" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView style="@style/StitchSmall" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Peso promedio" />
+            <TextView android:id="@+id/record_weight" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:textColor="@color/on_surface" android:textSize="16sp" android:fontFamily="@font/manrope" />
+        </LinearLayout>
+    </LinearLayout>
+    <View android:id="@+id/herd_location_divider" android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="10dp" android:layout_marginBottom="8dp" android:background="@color/stitch_divider" android:visibility="gone" />
+    <LinearLayout android:id="@+id/herd_location_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:visibility="gone">
+        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/st_location_on" android:tint="@color/stitch_primary" android:importantForAccessibility="no" />
+        <TextView android:id="@+id/record_location" style="@style/StitchBody" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="4dp" />
+    </LinearLayout>
+</LinearLayout>

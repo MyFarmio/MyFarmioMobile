@@ -98,6 +98,11 @@ public final class SupabaseRecordRepository implements RecordRepository {
             out.put("notes", new JSONObject(metadata).toString());
             out.remove("location");
         }
+        if ("animals".equals(module) && out.get("health_status") != null) {
+            String health = text(out.get("health_status"));
+            if ("observation".equals(health)) out.put("health_status", "monitoring");
+            else if ("critical".equals(health)) out.put("health_status", "health_risk");
+        }
         if (create) {
             out.put("organization_id", session.getOrganizationId());
             out.put("created_by", session.getUserId());

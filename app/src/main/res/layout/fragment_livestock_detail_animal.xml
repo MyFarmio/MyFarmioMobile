@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="#F8FAF5">
+    <include layout="@layout/item_livestock_detail_toolbar" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingTop="16dp" android:paddingBottom="24dp">
+            <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" app:cardBackgroundColor="#FFFFFF" app:cardCornerRadius="18dp" app:cardElevation="0dp" app:strokeColor="#E1E3DE" app:strokeWidth="1dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Caravana" android:textColor="#555D54" android:textSize="13sp" />
+                        <TextView android:id="@+id/detail_animal_status" style="@style/StitchBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingHorizontal="9dp" android:paddingVertical="5dp" android:background="@drawable/stitch_badge_success" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/detail_animal_tag" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textColor="#002B02" android:textSize="22sp" android:fontFamily="@font/manrope" android:textStyle="bold" />
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="10dp" android:layout_marginBottom="8dp" android:background="#E1E3DE" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+                        <TextView android:id="@+id/detail_animal_category" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="#191C1A" android:textSize="16sp" android:textStyle="bold" />
+                        <TextView android:id="@+id/detail_animal_weight" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#191C1A" android:textSize="25sp" android:fontFamily="@font/manrope" android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+            <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" app:cardBackgroundColor="#FFFFFF" app:cardCornerRadius="18dp" app:cardElevation="0dp" app:strokeColor="#E1E3DE" app:strokeWidth="1dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Ficha individual" android:textColor="#191C1A" android:textSize="15sp" android:textStyle="bold" />
+                    <LinearLayout android:id="@+id/detail_animal_herd_row" android:layout_width="match_parent" android:layout_height="42dp" android:layout_marginTop="8dp" android:gravity="center_vertical" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Rodeo vinculado" android:textColor="#555D54" android:textSize="13sp" />
+                        <TextView android:id="@+id/detail_animal_herd_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxWidth="150dp" android:ellipsize="end" android:singleLine="true" android:textColor="#002B02" android:textSize="13sp" android:textStyle="bold" />
+                        <ImageView android:layout_width="18dp" android:layout_height="18dp" android:src="@drawable/st_chevron_right" android:tint="@color/stitch_primary" android:importantForAccessibility="no" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="36dp" android:gravity="center_vertical">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Fecha de nacimiento" android:textColor="#555D54" android:textSize="13sp" />
+                        <TextView android:id="@+id/detail_animal_birth" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#191C1A" android:textSize="13sp" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="36dp" android:gravity="center_vertical">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Estado reproductivo" android:textColor="#555D54" android:textSize="13sp" />
+                        <TextView android:id="@+id/detail_animal_reproductive" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#191C1A" android:textSize="13sp" />
+                    </LinearLayout>
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="4dp" android:layout_marginBottom="8dp" android:background="#E1E3DE" />
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Observaciones" android:textColor="#555D54" android:textSize="13sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/detail_animal_observations" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textColor="#191C1A" android:textSize="14sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

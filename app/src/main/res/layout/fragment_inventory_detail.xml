@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="#F8FAF5">
+    <include layout="@layout/item_inventory_detail_toolbar" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingTop="16dp" android:paddingBottom="24dp">
+            <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" app:cardBackgroundColor="#FFFFFF" app:cardCornerRadius="18dp" app:cardElevation="0dp" app:strokeColor="#E1E3DE" app:strokeWidth="1dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+                        <TextView android:id="@+id/inventory_detail_status" style="@style/StitchBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/stitch_badge_error" android:paddingHorizontal="9dp" android:paddingVertical="5dp" />
+                        <TextView android:id="@+id/inventory_detail_ratio" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="end" android:textColor="#555D54" android:textSize="13sp" android:textStyle="bold" />
+                    </LinearLayout>
+                    <TextView android:id="@+id/inventory_detail_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:fontFamily="@font/manrope" android:textColor="#191C1A" android:textSize="22sp" android:textStyle="bold" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:gravity="center_vertical">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Stock actual" android:textColor="#555D54" android:textSize="13sp" />
+                        <TextView android:id="@+id/inventory_detail_quantity" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/error" android:textSize="25sp" android:fontFamily="@font/manrope" android:textStyle="bold" />
+                    </LinearLayout>
+                    <ProgressBar android:id="@+id/inventory_detail_progress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="8dp" android:layout_marginTop="8dp" android:progressBackgroundTint="#E8ECE6" android:progressTint="@color/error" android:max="100" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+            <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" app:cardBackgroundColor="#FFFFFF" app:cardCornerRadius="18dp" app:cardElevation="0dp" app:strokeColor="#E1E3DE" app:strokeWidth="1dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingTop="10dp" android:paddingBottom="12dp">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="38dp" android:gravity="center_vertical">
+                        <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/st_inventory_2" app:tint="#555D54" />
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:text="Categoría" android:textColor="#555D54" android:textSize="13sp" />
+                        <TextView android:id="@+id/inventory_detail_category" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#191C1A" android:textSize="13sp" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="38dp" android:gravity="center_vertical">
+                        <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_task_flag" app:tint="#555D54" />
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:text="Lote" android:textColor="#555D54" android:textSize="13sp" />
+                        <TextView android:id="@+id/inventory_detail_lot" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#191C1A" android:textSize="13sp" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="38dp" android:gravity="center_vertical">
+                        <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/ic_task_flag" app:tint="#555D54" />
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:text="Stock objetivo" android:textColor="#555D54" android:textSize="13sp" />
+                        <TextView android:id="@+id/inventory_detail_target" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#191C1A" android:textSize="13sp" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="38dp" android:gravity="center_vertical">
+                        <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/st_notifications_active" app:tint="#555D54" />
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:text="Punto de reposición" android:textColor="#555D54" android:textSize="13sp" />
+                        <TextView android:id="@+id/inventory_detail_reorder" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#191C1A" android:textSize="13sp" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="38dp" android:gravity="center_vertical">
+                        <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/st_calendar_month" app:tint="#555D54" />
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:text="Vencimiento" android:textColor="#555D54" android:textSize="13sp" />
+                        <TextView android:id="@+id/inventory_detail_expiry" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#191C1A" android:textSize="13sp" />
+                    </LinearLayout>
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="38dp" android:gravity="center_vertical">
+                        <ImageView android:layout_width="16dp" android:layout_height="16dp" android:src="@drawable/st_warehouse" app:tint="#555D54" />
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:text="Ubicación de almacenamiento" android:textColor="#555D54" android:textSize="13sp" />
+                        <TextView android:id="@+id/inventory_detail_location" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="#191C1A" android:textSize="13sp" />
+                    </LinearLayout>
+                    <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="4dp" android:layout_marginBottom="10dp" android:background="#E1E3DE" />
+                    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Observaciones" android:textColor="#555D54" android:textSize="13sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/inventory_detail_observations" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:textColor="#191C1A" android:textSize="14sp" android:lineSpacingExtra="2dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

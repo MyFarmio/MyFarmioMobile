@@ -72,11 +72,16 @@ public final class RecordEditor {
         layout.setStartIconDrawable(iconFor(field.key));
         EditText input = layout.findViewById(R.id.form_input);
         String raw = value(original,field.key);
+        if ("animals".equals(module) && "health_status".equals(field.key)) raw=canonicalHealthStatus(raw);
         if (SELECT.equals(field.kind)) {
             MaterialAutoCompleteTextView select=(MaterialAutoCompleteTextView) input;
             List<String> keys=new ArrayList<>(), labels=new ArrayList<>();
             if (!field.required || field.choices.length == 0) { keys.add(""); labels.add(field.required ? context.getString(R.string.form_select_herd) : context.getString(R.string.form_unassigned)); }
-            if (field.choices.length > 0) for (String key:field.choices) { keys.add(key); labels.add("fields".equals(module)&&"status".equals(field.key)?fieldStatusLabel(key):label(key)); }
+            if (field.choices.length > 0) for (String key:field.choices) {
+                keys.add(key);
+                labels.add("fields".equals(module)&&"status".equals(field.key)?fieldStatusLabel(key)
+                    :"animals".equals(module)&&"health_status".equals(field.key)?animalHealthLabel(key):label(key));
+            }
             else for (Map<String,Object> item:repository.list(field.key.equals("herd_id") ? "livestock" : "fields")) {
                 keys.add(value(item,"id")); labels.add(value(item,"name"));
             }
@@ -110,6 +115,7 @@ public final class RecordEditor {
         } else {
             input.setText(raw);
             if (INTEGER.equals(field.kind)) input.setInputType(InputType.TYPE_CLASS_NUMBER);
+            else if ("tasks".equals(module)&&"progress".equals(field.key)) input.setInputType(InputType.TYPE_CLASS_NUMBER);
             else if (NUMBER.equals(field.kind)||PERCENT.equals(field.kind)) input.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL);
             else if (MULTI.equals(field.kind)) { input.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES|InputType.TYPE_TEXT_FLAG_MULTI_LINE); input.setMinLines(2); input.setMaxLines(5); }
             else { input.setInputType(InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_CAP_SENTENCES); input.setSingleLine(true); }
@@ -157,6 +163,7 @@ public final class RecordEditor {
                 double value=Double.parseDouble(raw.replace(',','.'));
                 if (!Double.isFinite(value)||value<0) return context.getString(R.string.form_nonnegative_error);
                 if (INTEGER.equals(field.kind) && value != Math.rint(value)) return context.getString(R.string.form_integer_error);
+                if ("tasks".equals(module)&&"progress".equals(field.key)&&value != Math.rint(value)) return context.getString(R.string.form_integer_error);
                 if (PERCENT.equals(field.kind)&&value>100) return context.getString(R.string.form_percent_error);
             } catch (NumberFormatException error) { return context.getString(R.string.form_number_error); }
         }
@@ -167,6 +174,16 @@ public final class RecordEditor {
         if (SELECT.equals(field.kind)) return String.valueOf(input.getTag());
         if (DATE.equals(field.kind)) return dates.get(field.key);
         return input.getText().toString().trim();
+    }
+    private String canonicalHealthStatus(String status) {
+        if ("observation".equals(status)) return "monitoring";
+        if ("critical".equals(status)) return "health_risk";
+        return status;
+    }
+    private String animalHealthLabel(String status) {
+        if ("monitoring".equals(status)) return "En observación";
+        if ("health_risk".equals(status)) return "Crítico";
+        return label(status);
     }
     private void requestClose() {
         boolean dirty=restoredDraft;
@@ -189,7 +206,7 @@ public final class RecordEditor {
                 try {
                     double number=Double.parseDouble(raw.replace(',','.'));
                     if (error!=null) { /* keep the localized validation message */ }
-                    else if (INTEGER.equals(field.kind)) draft.put(field.key, Long.valueOf((long) number));
+                    else if (INTEGER.equals(field.kind)||("tasks".equals(module)&&"progress".equals(field.key))) draft.put(field.key, Long.valueOf((long) number));
                     else draft.put(field.key, number);
                 } catch (NumberFormatException e) { error=sheet.body.getContext().getString(R.string.form_number_error); }
             } else if (raw.isEmpty()) {

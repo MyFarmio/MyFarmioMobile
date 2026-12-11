@@ -10,6 +10,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.Spinner;
@@ -81,6 +82,7 @@ public abstract class OperationalFragment extends Fragment {
             view.findViewById(R.id.collection_feature).setVisibility(View.GONE);
             view.findViewById(R.id.collection_extra).setVisibility(View.GONE);
         }
+        if (livestockScreen) view.findViewById(R.id.collection_animals).setVisibility(View.GONE);
         if (livestockScreen) {
             LinearLayout content = view.findViewById(R.id.collection_content);
             View feature = view.findViewById(R.id.collection_feature);
@@ -96,7 +98,7 @@ public abstract class OperationalFragment extends Fragment {
             content.addView(searchBox, content.indexOfChild(view.findViewById(R.id.collection_toolbar)));
         }
         TextInputEditText search = view.findViewById(R.id.collection_search);
-        search.setHint(searchHint());
+        search.setHint(livestockScreen && animals ? "Buscar caravana o categoría" : searchHint());
         search.setText(query);
         search.setOnEditorActionListener((v, action, event) -> {
             if (action == android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH) {
@@ -131,15 +133,26 @@ public abstract class OperationalFragment extends Fragment {
         workspace.revision.observe(getViewLifecycleOwner(), revision -> {
             boolean changedMode = demo != workspace.isDemo();
             demo = workspace.isDemo();
-            if (changedMode) { animals = false; clear(); }
+            if (changedMode) {
+                animals = false;
+                if (module().equals("livestock")) search.setHint(searchHint());
+                clear();
+            }
             root.findViewById(R.id.collection_kind).setVisibility(module().equals("livestock") ? View.VISIBLE : View.GONE);
+            if (module().equals("livestock")) root.findViewById(R.id.livestock_record_count).setVisibility(View.VISIBLE);
             render();
             if (!demo) load(false);
         });
         com.google.android.material.button.MaterialButtonToggleGroup kinds = view.findViewById(R.id.collection_kind);
+        kinds.setVisibility(livestockScreen ? View.VISIBLE : View.GONE);
         kinds.check(animals ? R.id.kind_animals : R.id.kind_herds);
         kinds.addOnButtonCheckedListener((group, id, checked) -> {
-            if (checked) { animals = id == R.id.kind_animals; clear(); if (!demo) load(false); }
+            if (checked) {
+                animals = id == R.id.kind_animals;
+                if (module().equals("livestock")) search.setHint(animals ? "Buscar caravana o categoría" : searchHint());
+                clear();
+                if (!demo) load(false);
+            }
         });
         if (!demo) load(false);
         if (saved != null && saved.containsKey("editorDraft") && demo) {
@@ -195,12 +208,28 @@ public abstract class OperationalFragment extends Fragment {
         int filters = (status.isEmpty() ? 0 : 1) + (priority.isEmpty() ? 0 : 1)
             + (due.isEmpty() ? 0 : 1) + (related.isEmpty() ? 0 : 1) + (responsible.isEmpty() ? 0 : 1);
         MobileUi.text(root, R.id.collection_filter, filters == 0 ? "Todos · Filtrar" : "Filtros activos (" + filters + ")");
+        if (module().equals("tasks")) {
+            int active = 0, late = 0;
+            for (Map<String, Object> row : source) {
+                String taskState = value(row, "status");
+                if (!Arrays.asList("completed", "done", "cancelled").contains(taskState)) active++;
+                if (overdue(row, LocalDate.now())) late++;
+            }
+            MobileUi.text(root, R.id.tasks_active_summary, active + " activas · " + late + " vencidas");
+            MobileUi.text(root, R.id.tasks_record_count, visible.size() + " de " + source.size() + " registros");
+        } else if (module().equals("livestock")) {
+            MobileUi.text(root, R.id.livestock_record_count, visible.size() + " de " + source.size()
+                + (animals ? " animales" : " rodeos"));
+        } else if (module().equals("fields")) {
+            MobileUi.text(root,R.id.fields_record_count,visible.size()+" de "+source.size()+" lotes");
+        }
         bindStitchShowcase(initial || (!demo && state.error != null && source.isEmpty()));
         if (noRows) {
             if (!demo && state.error != null && source.isEmpty()) {
                 MobileUi.state(root, "No pudimos cargar " + title().toLowerCase(), state.error, "Reintentar", () -> load(true));
             } else if (!source.isEmpty() || !query.isEmpty() || filters > 0) {
-                MobileUi.state(root, "Sin coincidencias", "Probá otra búsqueda o quitá los filtros para ver todos los registros.", "Limpiar filtros", this::clear);
+                String emptyTitle = module().equals("livestock") ? (animals ? "Sin animales coincidentes" : "Sin rodeos coincidentes") : "Sin coincidencias";
+                MobileUi.state(root, emptyTitle, "Probá otra búsqueda o quitá los filtros para ver todos los registros.", "Limpiar filtros", this::clear);
             } else {
                 MobileUi.state(root, "Todavía no hay registros", "Creá el primero desde el botón +.", null, null);
             }
@@ -292,9 +321,11 @@ public abstract class OperationalFragment extends Fragment {
         if (!responsible.isEmpty() && !responsible.equals(value(row, demo ? "_responsible" : "responsible_user_id"))) return false;
         if ("Hoy".equals(due) && !LocalDate.now().equals(date(value(row, "due_date")))) return false;
         if ("Vencidas".equals(due) && !overdue(row, LocalDate.now())) return false;
-        return matches(row, query, "title", "name", "description", "category", "current_crop",
+        boolean textMatch=matches(row, query, "title", "name", "description", "category", "current_crop",
             "crop_stage", "zone", "next_action", "related_entity_name", "_responsible", "_location", "tag", "_herd_name")
             || (!query.isEmpty() && normalize(label(value(row, "status"))).contains(normalize(query)));
+        return textMatch || (module().equals("livestock") && !animals && !query.isEmpty()
+            && normalize(herdNote(row,"location")).contains(normalize(query)));
     }
     private String relationKey() { return module().equals("tasks") ? "related_entity_name" : module().equals("fields") ? "current_crop" : "category"; }
     private void clear() {
@@ -362,6 +393,13 @@ public abstract class OperationalFragment extends Fragment {
         });
         current.show();
     }
+    public void editExistingRecord(Map<String,Object> row) {
+        if (root != null && row != null) edit(new java.util.LinkedHashMap<>(row));
+    }
+    public void reloadCollection() {
+        if (root == null) return;
+        if (demo) render(); else load(true);
+    }
     private String activeModule() { return module().equals("livestock") && animals ? "animals" : module(); }
     private void edit(Map<String,Object> row) {
         MobileUi.Sheet current = openSheet((row.isEmpty() ? "Crear" : "Editar") + (activeModule().equals("tasks") ? " tarea" : activeModule().equals("fields") ? " lote" : animals ? " animal" : " rodeo"));
@@ -428,21 +466,27 @@ public abstract class OperationalFragment extends Fragment {
         return key.equals("notes") ? raw : "";
     }
     private double herdQuantity(Map<String,Object> herd) {
+        if (herd.get("quantity") != null) return number(herd,"quantity");
         String id=value(herd,"id");
-        if(id.isEmpty()) return number(herd,"quantity");
+        if(id.isEmpty() || !animalCacheLoaded) return 0;
         int count=0;
         for(Map<String,Object> animal:animalCache) if(id.equals(value(animal,"herd_id"))) count++;
-        return animalCacheLoaded?count:number(herd,"quantity");
+        return count;
     }
     private double herdAverageWeight(Map<String,Object> herd) {
+        if (herd.get("average_weight_kg") != null) return number(herd,"average_weight_kg");
         String id=value(herd,"id"); double total=0; int weighed=0;
         for(Map<String,Object> animal:animalCache) if(id.equals(value(animal,"herd_id"))&&animal.get("weight_kg")!=null) {
             total+=number(animal,"weight_kg"); weighed++;
         }
-        return weighed==0?number(herd,"average_weight_kg"):Math.round(total/weighed);
+        return weighed==0?0:Math.round(total/weighed);
+    }
+    private boolean herdHasQuantity(Map<String,Object> herd) {
+        return herd.get("quantity") != null || animalCacheLoaded;
     }
     private boolean herdHasWeight(Map<String,Object> herd) {
-        if(!animalCacheLoaded) return herd.get("average_weight_kg")!=null;
+        if(herd.get("average_weight_kg") != null) return true;
+        if(!animalCacheLoaded) return false;
         for(Map<String,Object> animal:animalCache) if(value(herd,"id").equals(value(animal,"herd_id"))&&animal.get("weight_kg")!=null) return true;
         return false;
     }
@@ -453,6 +497,48 @@ public abstract class OperationalFragment extends Fragment {
         return "";
     }
     private void detail(Map<String, Object> row) {
+        if (module().equals("tasks")) {
+            Bundle arguments = new Bundle();
+            arguments.putString("task_data", new JSONObject(row).toString());
+            androidx.navigation.fragment.NavHostFragment.findNavController(this).navigate(R.id.nav_task_detail, arguments);
+            return;
+        }
+        if (module().equals("fields")) {
+            Bundle arguments=new Bundle();
+            arguments.putString("plot_data",new JSONObject(row).toString());
+            androidx.navigation.fragment.NavHostFragment.findNavController(this).navigate(R.id.nav_field_detail,arguments);
+            return;
+        }
+        if (module().equals("livestock")) {
+            Bundle arguments = new Bundle();
+            String kind = animals ? "animal" : "herd";
+            arguments.putString("record_kind", kind);
+            Map<String,Object> detailRow=new java.util.LinkedHashMap<>(row);
+            if (animals) {
+                String herdId=value(row,"herd_id");
+                Map<String,Object> herd=herdCache.stream().filter(item -> herdId.equals(value(item,"id"))).findFirst().orElse(null);
+                arguments.putString("herd_data", herd==null ? "" : new JSONObject(herd).toString());
+                List<Map<String,Object>> herdAnimals=new ArrayList<>();
+                for(Map<String,Object> animal:animalCache) if(herdId.equals(value(animal,"herd_id"))) herdAnimals.add(animal);
+                arguments.putString("animals_data", new org.json.JSONArray(herdAnimals).toString());
+                arguments.putBoolean("animals_loaded", animalCacheLoaded);
+            } else {
+                List<Map<String,Object>> linked=new ArrayList<>();
+                for(Map<String,Object> animal:animalCache)
+                    if(value(row,"id").equals(value(animal,"herd_id"))) linked.add(animal);
+                double heads=herdQuantity(row), average=herdAverageWeight(row);
+                detailRow.put("_display_quantity",herdHasQuantity(row)?heads:null);
+                detailRow.put("_display_average_weight_kg",herdHasWeight(row)?average:null);
+                detailRow.put("_location",herdNote(row,"location"));
+                detailRow.put("_notes",herdNote(row,"notes"));
+                arguments.putString("animals_data", new org.json.JSONArray(linked).toString());
+                arguments.putBoolean("animals_loaded", animalCacheLoaded);
+                arguments.putString("herd_data", "");
+            }
+            arguments.putString("record_data", new JSONObject(detailRow).toString());
+            androidx.navigation.fragment.NavHostFragment.findNavController(this).navigate(R.id.nav_livestock_detail, arguments);
+            return;
+        }
         if (demo) {
             MobileUi.Sheet current = openSheet(or(row, "title", or(row, "name", value(row,"tag"))));
             DemoRecordDetails.bind(current, activeModule(), row, workspace.records(), () -> {
@@ -472,14 +558,11 @@ public abstract class OperationalFragment extends Fragment {
         else if(animals) current.metricRow(R.drawable.st_speed,R.string.detail_weight,row.get("weight_kg")==null?"":amount(number(row,"weight_kg"))+" kg",R.drawable.st_calendar_month,R.string.detail_birth,dateLabel(value(row,"birth_date")));
         else current.metricRow(R.drawable.st_pets,R.string.detail_animals,row.get("quantity")==null?"":amount(number(row,"quantity")),R.drawable.st_speed,R.string.detail_average_weight,row.get("average_weight_kg")==null?"":amount(number(row,"average_weight_kg"))+" kg");
         if (module().equals("tasks")) {
-            current.row("Descripción", value(row, "description"));
-            current.heading("Organización del trabajo");
             current.row("Prioridad", value(row, "priority").isEmpty() ? "" : label(value(row, "priority")));
+            current.row("Descripción", value(row, "description"));
+            current.row("Lote / entidad", or(row, "related_entity_name", ""));
             current.row("Responsable", responsible(row));
-            current.row("Zona/Sector", value(row, "zone"));
-            current.row("Ubicación", value(row, "location"));
             current.row("Fecha de inicio", dateLabel(value(row, "start_date")));
-            current.heading("Seguimiento");
             current.row("Observaciones", value(row, "observations"));
             // TODO: Conectar checklist, comentarios y resolución de responsables sin alterar contratos.
             if (demo) {
@@ -559,22 +642,34 @@ public abstract class OperationalFragment extends Fragment {
             : this.animals ? "Caravanas y seguimiento individual" : amount(animals) + " animales declarados · " + alerts + " rodeos en seguimiento";
     }
     private final class RecordAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
-        @Override public int getItemCount() { return visible.isEmpty() ? 0 : visible.size() + 1; }
-        @Override public int getItemViewType(int position) { return position == 0 ? 0 : module().equals("fields") ? 2 : module().equals("livestock") ? (animals ? 4 : 3) : 1; }
+        @Override public int getItemCount() { return module().equals("tasks") ? visible.size() : visible.isEmpty() ? 0 : visible.size() + 1; }
+        @Override public int getItemViewType(int position) { return module().equals("tasks") ? 5 : position == 0 ? 0 : module().equals("fields") ? 2 : module().equals("livestock") ? (animals ? 4 : 3) : 1; }
         @NonNull @Override public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int type) {
-            int layout = type == 0 ? (module().equals("tasks") ? R.layout.item_mobile_summary : R.layout.item_stitch_collection_header)
-                : type == 2 ? R.layout.item_stitch_plot : type == 3 ? R.layout.item_stitch_herd : type == 4 ? R.layout.item_stitch_animal : R.layout.item_mobile_record;
+            int layout = type == 0 ? R.layout.item_stitch_collection_header
+                : type == 2 ? R.layout.item_stitch_plot : type == 3 ? R.layout.item_livestock_herd : type == 4 ? R.layout.item_livestock_animal
+                : type == 5 ? R.layout.item_task_card : R.layout.item_mobile_record;
             View view = LayoutInflater.from(parent.getContext()).inflate(layout, parent, false);
             return new RecyclerView.ViewHolder(view) {};
         }
         @Override public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
             View card = holder.itemView;
+            if (module().equals("tasks")) {
+                Map<String, Object> row = visible.get(position);
+                bindTaskCard(card, row);
+                card.setOnClickListener(v -> detail(row));
+                return;
+            }
             if (position == 0) {
                 if (!module().equals("tasks")) {
                     card.setVisibility(module().equals("fields") ? View.GONE : View.VISIBLE);
                     card.getLayoutParams().height=module().equals("fields")?0:ViewGroup.LayoutParams.WRAP_CONTENT;
-                    MobileUi.text(card,R.id.summary_value,animals?"Animales registrados":"Rodeos y Lotes Activos");
-                    MobileUi.text(card,R.id.summary_count,visible.size()+(animals?" animales":" rodeos"));
+                    MobileUi.text(card,R.id.summary_value,animals?"Animales registrados":"Rodeos y potreros");
+                    int activeHerds=0;
+                    for(Map<String,Object> herd:source) {
+                        String herdState=value(herd,"status");
+                        if(!Arrays.asList("inactive","deceased","sold","cancelled","archived").contains(herdState)) activeHerds++;
+                    }
+                    MobileUi.text(card,R.id.summary_count,animals?visible.size()+" fichas":activeHerds+" activos");
                     return;
                 }
                 MobileUi.text(card, R.id.summary_value, summary());
@@ -588,20 +683,15 @@ public abstract class OperationalFragment extends Fragment {
                 if (animals) StitchUi.animal(card,row);
                 else {
                     MobileUi.text(card,R.id.record_title,or(row,"name","Sin nombre"));
-                    MobileUi.text(card,R.id.record_category,or(row,"category","Rodeo").toUpperCase());
-                    StitchUi.badge(card,R.id.record_status,label(value(row,"status")).toUpperCase(),attention(value(row,"status")),false);
-                    MobileUi.text(card,R.id.record_quantity,row.get("quantity")!=null?amount(number(row,"quantity")):"—");
-                    MobileUi.text(card,R.id.record_weight,row.get("average_weight_kg")!=null?amount(number(row,"average_weight_kg"))+" kg":"—");
-                    MobileUi.text(card,R.id.record_location,herdNote(row,"location"));
-                    card.findViewById(R.id.record_edit).setVisibility(demo?View.VISIBLE:View.GONE);
-                    card.findViewById(R.id.record_delete).setVisibility(demo?View.VISIBLE:View.GONE);
-                    card.findViewById(R.id.record_edit).setOnClickListener(v -> edit(row));
-                    card.findViewById(R.id.record_delete).setOnClickListener(v -> new com.google.android.material.dialog.MaterialAlertDialogBuilder(requireContext())
-                        .setTitle("¿Eliminar este rodeo de la demo?").setMessage(or(row,"name","Rodeo"))
-                        .setNegativeButton("Cancelar",null).setPositiveButton("Eliminar",(d,w)-> {
-                            try { workspace.records().delete("livestock",value(row,"id")); }
-                            catch(IllegalArgumentException error) { MobileUi.Sheet warning=openSheet("No se puede eliminar"); warning.row("Rodeo con animales",error.getMessage()); warning.show(); }
-                        }).show());
+                    StitchUi.herdStatus(card,R.id.record_status,value(row,"status"));
+                    double heads=herdQuantity(row);
+                    MobileUi.text(card,R.id.record_quantity,herdHasQuantity(row)?amount(heads):"—");
+                    double average=herdAverageWeight(row);
+                    MobileUi.text(card,R.id.record_weight,herdHasWeight(row)?amount(average)+" kg":"—");
+                    String location=herdNote(row,"location");
+                    MobileUi.text(card,R.id.record_location,location);
+                    card.findViewById(R.id.herd_location_divider).setVisibility(location.isEmpty()?View.GONE:View.VISIBLE);
+                    card.findViewById(R.id.herd_location_row).setVisibility(location.isEmpty()?View.GONE:View.VISIBLE);
                 }
                 card.setOnClickListener(v -> detail(row)); return;
             }
@@ -620,8 +710,9 @@ public abstract class OperationalFragment extends Fragment {
             card.findViewById(R.id.record_metrics).setVisibility(module().equals("tasks") ? View.GONE : View.VISIBLE);
             if (module().equals("tasks")) {
                 signal = value(row, "priority").isEmpty() ? "" : "Prioridad " + label(value(row, "priority")).toLowerCase();
-                subtitle = or(row, "description", join(value(row,"zone"),value(row,"location")));
-                meta = (overdue(row, LocalDate.now()) ? "Vencida · " : "Vence · ") + dateLabel(value(row, "due_date")) + "\n" + responsible(row);
+                subtitle = "";
+                meta = (overdue(row, LocalDate.now()) ? "Vencida · " : "Vence · ")
+                    + (value(row, "due_date").isEmpty() ? "Sin fecha" : dateLabel(value(row, "due_date")));
                 if (row.get("progress") != null) {
                     int amount = (int) Math.max(0, Math.min(100, number(row, "progress")));
                     progress.setVisibility(View.VISIBLE); progress.setProgress(amount);
@@ -648,6 +739,54 @@ public abstract class OperationalFragment extends Fragment {
             card.findViewById(R.id.record_subtitle).setVisibility(subtitle.isEmpty() ? View.GONE : View.VISIBLE);
             MobileUi.text(card, R.id.record_meta, meta);
             card.setOnClickListener(v -> detail(row));
+        }
+        private void bindTaskCard(View card, Map<String, Object> row) {
+            String taskState = value(row, "status");
+            TextView state = card.findViewById(R.id.task_card_status);
+            TaskStatusStyle.bind(state,taskState);
+
+            String priority = value(row, "priority");
+            TextView priorityView = card.findViewById(R.id.task_card_priority);
+            priorityView.setText(priority.isEmpty() ? "" : "Prioridad " + label(priority).toLowerCase(new java.util.Locale("es", "AR")));
+            int priorityColor = requireContext().getColor("urgent".equals(priority) || "high".equals(priority)
+                ? R.color.error : R.color.on_surface_variant);
+            priorityView.setTextColor(priorityColor);
+            ImageView priorityIcon = card.findViewById(R.id.task_card_priority_icon);
+            priorityIcon.setVisibility(priority.isEmpty() ? View.GONE : View.VISIBLE);
+            priorityIcon.setImageTintList(android.content.res.ColorStateList.valueOf(priorityColor));
+            MobileUi.text(card, R.id.task_card_title, or(row, "title", "Sin título"));
+
+            boolean late = overdue(row, LocalDate.now());
+            String dueDate = value(row, "due_date").isEmpty() ? "Sin fecha" : dateLabel(value(row, "due_date"));
+            TextView due = card.findViewById(R.id.task_card_due);
+            due.setText((late ? "Vencida · " : "Vence · ") + dueDate);
+            due.setTextColor(requireContext().getColor(late ? R.color.error : R.color.on_surface_variant));
+            setTaskLeadingIcon(due, late ? R.drawable.st_warning : R.drawable.st_calendar_month, due.getCurrentTextColor(), 16);
+
+            TextView progressValue = card.findViewById(R.id.task_card_progress_value);
+            ProgressBar progress = card.findViewById(R.id.task_card_progress);
+            boolean hasProgress = row.get("progress") != null;
+            if (hasProgress) {
+                int amount = (int) Math.max(0, Math.min(100, number(row, "progress")));
+                progress.setProgress(amount);
+                progress.setContentDescription("Avance registrado: " + amount + "%");
+                progressValue.setText(amount + " %");
+                progress.setVisibility(View.VISIBLE);
+                progressValue.setVisibility(View.VISIBLE);
+            } else {
+                progress.setVisibility(View.GONE);
+                progressValue.setVisibility(View.GONE);
+            }
+        }
+        private void setTaskLeadingIcon(TextView target, int resource, int tint, int sizeDp) {
+            android.graphics.drawable.Drawable icon = androidx.core.content.ContextCompat.getDrawable(requireContext(), resource);
+            if (icon == null) return;
+            icon = icon.mutate();
+            icon.setTint(tint);
+            int size = Math.round(sizeDp * getResources().getDisplayMetrics().density);
+            icon.setBounds(0, 0, size, size);
+            target.setCompoundDrawablesRelative(icon, null, null, null);
+            target.setCompoundDrawablePadding(Math.round(4 * getResources().getDisplayMetrics().density));
         }
     }
     @Override public void onSaveInstanceState(@NonNull Bundle out) {

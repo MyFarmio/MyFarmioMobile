@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.Map;
+import org.json.JSONObject;
 
 /** Display formatting only; does not rewrite stored values or status rules. */
 public final class RecordText {
@@ -26,6 +27,31 @@ public final class RecordText {
         NumberFormat format = NumberFormat.getNumberInstance(new Locale("es", "AR"));
         format.setMaximumFractionDigits(1);
         return format.format(number);
+    }
+    public static String animalObservations(Map<String,Object> row) {
+        String observations=value(row,"observations");
+        if(!observations.isEmpty()) return observations;
+        String notes=value(row,"notes");
+        if(notes.isEmpty()) return "";
+        try {
+            JSONObject metadata=new JSONObject(notes);
+            if("myfarmio.livestock_animal.v1".equals(metadata.optString("kind")))
+                return metadata.optString("notes","");
+            return notes;
+        } catch(Exception ignored) {
+            if(!notes.contains("myfarmio.livestock_animal.v1")) return notes;
+            int start=notes.indexOf("\"notes\"");
+            int colon=start<0?-1:notes.indexOf(':',start);
+            if(colon<0) return notes;
+            int end=notes.indexOf(",\"paddock\"",colon);
+            if(end<0) end=notes.indexOf(", \"paddock\"",colon);
+            if(end<0) end=notes.lastIndexOf('}');
+            if(end<0) return notes;
+            String text=notes.substring(colon+1,end).trim();
+            if(text.startsWith("\"")) text=text.substring(1);
+            if(text.endsWith("\"")) text=text.substring(0,text.length()-1);
+            return text.replace("\\\"","\"").replace("\\\\","\\");
+        }
     }
     public static String normalize(String text) {
         return Normalizer.normalize(text == null ? "" : text, Normalizer.Form.NFD)
@@ -123,7 +149,8 @@ public final class RecordText {
         }
     }
     public static String fieldStatusLabel(String key) {
-        if ("monitoring".equals(key)) return "Monitoreo";
+        if ("monitoring".equals(key)) return "Seguimiento";
+        if ("harvest".equals(key)) return "Cosecha";
         return label(key);
     }
     public static boolean attention(String status) {

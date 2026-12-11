@@ -38,24 +38,63 @@ public final class StitchUi {
     }
     public static void plot(View card,Map<String,Object> row) {
         text(card,R.id.record_title,or(row,"name","Sin nombre"));
-        text(card,R.id.record_zone,or(row,"zone","Zona sin registrar").toUpperCase());
-        text(card,R.id.record_subtitle,or(row,"current_crop","Sin cultivo")+" · "+amount(number(row,"area_hectares"))+" ha");
-        String state=value(row,"status"); int color=MobileUi.detailStatusColor(state);
-        badge(card,R.id.record_status,fieldStatusLabel(state).toUpperCase(),color==R.color.secondary||color==R.color.status_in_progress,color==R.color.error);
-        text(card,R.id.record_progress_label,row.containsKey("progress")?amount(number(row,"progress"))+"%":"Sin registrar");
-        progress(card,R.id.record_progress,number(row,"progress"));
-        text(card,R.id.record_metric_one,or(row,"crop_stage","—"));
-        text(card,R.id.record_metric_two,row.containsKey("soil_moisture_percent")?amount(number(row,"soil_moisture_percent"))+"%":"—");
-        text(card,R.id.record_metric_three,or(row,"estimated_yield","—"));
+        String crop=or(row,"current_crop","—");
+        String area=row.get("area_hectares")==null?"—":amount(number(row,"area_hectares"))+" ha";
+        text(card,R.id.record_subtitle,crop+" · "+area);
+        plotStatus(card,R.id.record_status,value(row,"status"));
+    }
+    public static void plotStatus(View card,int id,String state) {
+        TextView view=card.findViewById(id);
+        view.setText(fieldStatusLabel(state));
+        boolean caution="monitoring".equals(state);
+        boolean error="issue".equals(state)||"problem".equals(state);
+        boolean neutral="inactive".equals(state);
+        int tint=error?card.getContext().getColor(R.color.error):caution?card.getContext().getColor(R.color.secondary)
+            :neutral?card.getContext().getColor(R.color.on_surface_variant):card.getContext().getColor(R.color.stitch_primary);
+        view.setTextColor(tint);
+        view.setBackgroundResource(error?R.drawable.stitch_badge_error:caution?R.drawable.stitch_badge_caution
+            :neutral?R.drawable.stitch_badge_neutral:R.drawable.stitch_badge_success);
+        int icon="monitoring".equals(state)?R.drawable.ic_eye:"harvest".equals(state)?R.drawable.st_agriculture
+            :error?R.drawable.st_warning:"optimal".equals(state)?R.drawable.st_check_circle:R.drawable.st_schedule;
+        setLeadingIcon(card,id,icon,tint);
     }
     public static void animal(View card,Map<String,Object> row) {
         text(card,R.id.record_title,or(row,"tag","Sin caravana"));
-        text(card,R.id.record_category,or(row,"category","Animal").toUpperCase());
+        String category = value(row,"category");
+        String weight = row.get("weight_kg") == null || number(row,"weight_kg") <= 0 ? "" : amount(number(row,"weight_kg"))+" kg";
+        text(card,R.id.record_category,category.isEmpty()?weight:weight.isEmpty()?category:category+" · "+weight);
         String state=value(row,"health_status");
-        badge(card,R.id.record_status,label(state).toUpperCase(),attention(state),state.equals("critical")||state.equals("sick")||state.equals("health_risk"));
-        ((View)card.findViewById(R.id.record_metric_one).getParent()).setVisibility(View.GONE);
-        text(card,R.id.record_metric_two,row.containsKey("weight_kg")?amount(number(row,"weight_kg"))+" kg":"—");
-        ((View)card.findViewById(R.id.record_metric_three).getParent()).setVisibility(View.GONE);
+        animalStatus(card,R.id.record_status,state);
+    }
+    public static void herdStatus(View card,int id,String state) {
+        TextView view=card.findViewById(id); view.setText(label(state));
+        boolean caution=attention(state)||"monitoring".equals(state)||"watch".equals(state);
+        boolean error="health_risk".equals(state)||"critical".equals(state)||"sick".equals(state);
+        int tint=error?card.getContext().getColor(R.color.error):caution?0xFF8A5A00:card.getContext().getColor(R.color.stitch_primary);
+        view.setTextColor(tint);
+        view.setBackgroundResource(error?R.drawable.stitch_badge_error:caution?R.drawable.stitch_badge_caution:R.drawable.stitch_badge_success);
+        setLeadingIcon(card,id,error?R.drawable.st_warning:caution?R.drawable.ic_eye:R.drawable.st_check_circle,tint);
+    }
+    public static void animalStatus(View card,int id,String state) {
+        TextView view=card.findViewById(id);
+        view.setText("monitoring".equals(state)?"En observación":"health_risk".equals(state)?"Crítico":label(state));
+        boolean quarantine="quarantine".equals(state);
+        boolean caution=quarantine||"observation".equals(state)||"monitoring".equals(state)||"watch".equals(state);
+        boolean error="treatment".equals(state)||"health_risk".equals(state)||"critical".equals(state)||"sick".equals(state);
+        int tint=error?card.getContext().getColor(R.color.error):caution?0xFF8A5A00:card.getContext().getColor(R.color.stitch_primary);
+        view.setTextColor(tint);
+        view.setBackgroundResource(error?R.drawable.stitch_badge_error:caution?R.drawable.stitch_badge_caution:R.drawable.stitch_badge_success);
+        int icon=error?R.drawable.st_vaccines:caution?R.drawable.st_shield:R.drawable.st_check_circle;
+        setLeadingIcon(card,id,icon,tint);
+    }
+    private static void setLeadingIcon(View root,int id,int resource,int tint) {
+        TextView view=root.findViewById(id);
+        android.graphics.drawable.Drawable icon=androidx.core.content.ContextCompat.getDrawable(root.getContext(),resource);
+        if(icon==null)return;
+        icon=icon.mutate(); icon.setTint(tint);
+        int size=MobileUi.dp(root.getContext(),14); icon.setBounds(0,0,size,size);
+        view.setCompoundDrawablesRelative(icon,null,null,null);
+        view.setCompoundDrawablePadding(MobileUi.dp(root.getContext(),4));
     }
 }
 

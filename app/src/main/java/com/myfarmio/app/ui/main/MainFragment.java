@@ -111,12 +111,26 @@ public class MainFragment extends Fragment {
             int id = destination.getId();
             if (id == R.id.nav_tareas || id == R.id.nav_campos || id == R.id.nav_ganado
                 || id == R.id.nav_inventario || id == R.id.nav_finanzas) animateSelectedTab(bottomNav);
+            boolean taskDetail = id == R.id.nav_task_detail;
+            boolean livestockDetail = id == R.id.nav_livestock_detail;
+            boolean fieldDetail = id == R.id.nav_field_detail;
+            boolean inventoryDetail = id == R.id.nav_inventory_detail;
+            boolean detailPage = taskDetail || livestockDetail || fieldDetail || inventoryDetail;
+            view.findViewById(R.id.main_header).setVisibility(detailPage ? View.GONE : View.VISIBLE);
             bottomNav.setTag(R.id.nav_perfil, id == R.id.nav_perfil);
             bottomNav.setVisibility(id == R.id.nav_perfil ? View.GONE : View.VISIBLE);
+            if (taskDetail) bottomNav.getMenu().findItem(R.id.nav_tareas).setChecked(true);
+            if (fieldDetail) bottomNav.getMenu().findItem(R.id.nav_campos).setChecked(true);
+            if (inventoryDetail) bottomNav.getMenu().findItem(R.id.nav_inventario).setChecked(true);
+            if (livestockDetail) bottomNav.getMenu().findItem(R.id.nav_ganado).setChecked(true);
             boolean secondary = id == R.id.nav_perfil || id == R.id.nav_clima || id == R.id.nav_finance_history;
             view.findViewById(R.id.header_back).setVisibility(secondary ? View.VISIBLE : View.GONE);
             view.findViewById(R.id.header_weather).setVisibility(id == R.id.nav_perfil ? View.GONE : View.VISIBLE);
-            view.findViewById(R.id.main_fab).setVisibility(id == R.id.nav_perfil || id == R.id.nav_clima || id == R.id.nav_finance_history ? View.GONE : View.VISIBLE);
+            view.findViewById(R.id.main_fab).setVisibility(detailPage || id == R.id.nav_perfil || id == R.id.nav_clima || id == R.id.nav_finance_history ? View.GONE : View.VISIBLE);
+            ((FloatingActionButton) view.findViewById(R.id.main_fab)).setShapeAppearanceModel(
+                com.google.android.material.shape.ShapeAppearanceModel.builder()
+                    .setAllCornerSizes(MobileUi.dp(requireContext(), id == R.id.nav_tareas || id == R.id.nav_ganado ? 16 : 28))
+                    .build());
             configureFabActions(id);
             if (secondary) {
                 for(int index=0;index<bottomNav.getMenu().size();index++) {

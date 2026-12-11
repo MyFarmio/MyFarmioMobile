@@ -81,7 +81,7 @@ final class RecordFormSchema {
             result.add(new Field(R.string.form_section_productivity,"weight_kg",R.string.form_weight,NUMBER,false));
             result.add(new Field(R.string.form_section_productivity,"birth_date",R.string.form_birth_date,DATE,false));
             result.add(new Field(R.string.form_section_tracking,"reproductive_status",R.string.form_reproductive_status,SELECT,false,"open","pregnant","served","dry","calving"));
-            result.add(new Field(R.string.form_section_tracking,"health_status",R.string.form_health_status,SELECT,true,"healthy","observation","treatment","sick","critical"));
+            result.add(new Field(R.string.form_section_tracking,"health_status",R.string.form_health_status,SELECT,true,"healthy","monitoring","treatment","sick","health_risk"));
             result.add(new Field(R.string.form_section_tracking,"notes",R.string.form_observations,MULTI,false));
         }
         return result;

@@ -3,7 +3,12 @@
     <androidx.core.widget.NestedScrollView android:id="@+id/collection_scroll" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
         <LinearLayout android:id="@+id/collection_content" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp" android:paddingBottom="88dp">
             <TextView android:id="@+id/collection_eyebrow" style="@style/StitchEyebrow" android:layout_width="match_parent" android:layout_height="wrap_content" />
-            <TextView android:id="@+id/collection_title" style="@style/StitchTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:accessibilityHeading="true" />
+            <LinearLayout android:id="@+id/collection_heading" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center_vertical" android:orientation="horizontal">
+                <TextView android:id="@+id/collection_title" style="@style/StitchTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:accessibilityHeading="true" />
+                <TextView android:id="@+id/tasks_active_summary" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingHorizontal="12dp" android:paddingVertical="5dp" android:background="@drawable/bg_task_active_count" android:textColor="@color/on_primary" android:textSize="12sp" android:textStyle="bold" android:visibility="gone" />
+                <TextView android:id="@+id/livestock_record_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/on_surface_variant" android:textSize="12sp" android:textStyle="bold" android:visibility="gone" />
+                <TextView android:id="@+id/fields_record_count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="@color/on_surface_variant" android:textSize="12sp" android:textStyle="bold" android:visibility="gone" />
+            </LinearLayout>
             <TextView android:id="@+id/collection_description" style="@style/StitchBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
             <TextView android:id="@+id/collection_notice" style="@style/StitchSmall" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" />
             <LinearLayout android:id="@+id/collection_showcase" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="16dp" android:visibility="gone">
@@ -51,10 +56,11 @@
             </com.google.android.material.textfield.TextInputLayout>
             <LinearLayout android:id="@+id/collection_toolbar" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp">
                 <com.google.android.material.button.MaterialButton android:id="@+id/collection_filter" style="@style/StitchButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Filtrar" app:icon="@drawable/st_tune" />
+                <TextView android:id="@+id/tasks_record_count" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="end|center_vertical" android:textColor="@color/on_surface_variant" android:textSize="12sp" android:textStyle="bold" android:visibility="gone" />
             </LinearLayout>
-            <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/collection_kind" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:visibility="gone" app:singleSelection="true" app:selectionRequired="true">
-                <com.google.android.material.button.MaterialButton android:id="@+id/kind_herds" style="@style/StitchButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Rodeos" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/kind_animals" style="@style/StitchButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Animales" />
+            <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/collection_kind" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:padding="3dp" android:background="@drawable/bg_livestock_segment" android:visibility="gone" app:singleSelection="true" app:selectionRequired="true">
+                <com.google.android.material.button.MaterialButton android:id="@+id/kind_herds" style="@style/LivestockSegmentButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:text="Rodeos" app:icon="@drawable/st_map" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/kind_animals" style="@style/LivestockSegmentButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:text="Animales" app:icon="@drawable/st_pets" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
             <LinearLayout android:id="@+id/collection_feedback" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
                 <include layout="@layout/include_mobile_skeleton" />
