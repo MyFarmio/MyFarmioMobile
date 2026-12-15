@@ -2,7 +2,9 @@
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:background="@color/background">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp" android:paddingBottom="88dp">
         <TextView android:id="@+id/climate_title" style="@style/StitchTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Clima" android:accessibilityHeading="true" />
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/bg_stitch_card" android:padding="16dp" android:layout_marginTop="16dp">
+        <FrameLayout android:id="@+id/climate_hero" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:background="@drawable/bg_stitch_card" android:clipToOutline="true">
+            <ImageView android:id="@+id/climate_ambient" android:layout_width="168dp" android:layout_height="168dp" android:layout_gravity="top|end" android:layout_marginTop="-24dp" android:layout_marginEnd="-28dp" android:alpha="0.14" android:src="@drawable/ic_weather_cloud" android:tint="@color/on_weather" android:importantForAccessibility="no" />
+            <LinearLayout android:id="@+id/climate_hero_content" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
                 <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
                     <TextView android:id="@+id/climate_location" style="@style/StitchMetricLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="SIN ESTACIÓN" android:textColor="@color/secondary" />
@@ -12,12 +14,12 @@
                     </LinearLayout>
                     <TextView android:id="@+id/climate_updated" style="@style/StitchSmall" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Sin lectura disponible" android:layout_marginTop="4dp" />
                 </LinearLayout>
-                <ImageView android:layout_width="56dp" android:layout_height="56dp" android:src="@drawable/st_wb_sunny" app:tint="@color/stitch_primary" android:importantForAccessibility="no" android:padding="10dp" android:background="@drawable/stitch_icon_soft" />
+                <ImageView android:id="@+id/climate_icon" android:layout_width="64dp" android:layout_height="64dp" android:src="@drawable/st_wb_sunny" app:tint="@color/primary" android:importantForAccessibility="no" android:padding="14dp" android:background="@drawable/stitch_icon_soft" />
             </LinearLayout>
-            <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="12dp" android:background="@color/stitch_divider" />
+            <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="12dp" android:background="@color/weather_divider" />
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:baselineAligned="false">
-                    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/bg_stitch_inset" android:padding="8dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/bg_weather_metric" android:padding="10dp">
                         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
                             <ImageView android:layout_width="34dp" android:layout_height="34dp" android:src="@drawable/st_water_drop" app:tint="@color/stitch_primary" android:importantForAccessibility="no" android:padding="7dp" android:background="@drawable/stitch_icon_neutral" />
                             <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="8dp">
@@ -26,7 +28,7 @@
                             </LinearLayout>
                         </LinearLayout>
                     </LinearLayout>
-                    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="6dp" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/bg_stitch_inset" android:padding="8dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="6dp" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/bg_weather_metric" android:padding="10dp">
                         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
                             <ImageView android:layout_width="34dp" android:layout_height="34dp" android:src="@drawable/st_air" app:tint="@color/stitch_primary" android:importantForAccessibility="no" android:padding="7dp" android:background="@drawable/stitch_icon_neutral" />
                             <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="8dp">
@@ -37,7 +39,7 @@
                     </LinearLayout>
                 </LinearLayout>
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:baselineAligned="false" android:layout_marginTop="12dp">
-                    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/bg_stitch_inset" android:padding="8dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/bg_weather_metric" android:padding="10dp">
                         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
                             <ImageView android:layout_width="34dp" android:layout_height="34dp" android:src="@drawable/st_speed" app:tint="@color/stitch_primary" android:importantForAccessibility="no" android:padding="7dp" android:background="@drawable/stitch_icon_neutral" />
                             <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="8dp">
@@ -46,7 +48,7 @@
                             </LinearLayout>
                         </LinearLayout>
                     </LinearLayout>
-                    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="6dp" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/bg_stitch_inset" android:padding="8dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_marginStart="6dp" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/bg_weather_metric" android:padding="10dp">
                         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
                             <ImageView android:layout_width="34dp" android:layout_height="34dp" android:src="@drawable/st_wb_sunny" app:tint="@color/stitch_primary" android:importantForAccessibility="no" android:padding="7dp" android:background="@drawable/stitch_icon_neutral" />
                             <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginStart="8dp">
@@ -58,6 +60,7 @@
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
+        </FrameLayout>
         <LinearLayout android:id="@+id/climate_windows_card" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/bg_stitch_card" android:padding="16dp" android:layout_marginTop="16dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
                 <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/st_calendar_month" app:tint="@color/stitch_primary" android:importantForAccessibility="no" />

@@ -66,10 +66,13 @@ public final class MobileUi {
         switch(status) {
               case "completed": case "done": case "paid": case "collected": case "healthy": case "optimal": case "ok": return R.color.status_completed;
               case "cancelled": case "overdue": case "critical": case "sick": case "health_risk": case "issue": case "problem": return R.color.error;
-              case "observation": case "treatment": case "monitoring": return R.color.secondary;
+              case "observation": case "monitoring": return R.color.secondary;
+              case "treatment": return R.color.error;
               case "in_progress": case "planned": return R.color.status_in_progress;
-              case "low": case "in_review": case "attention": return R.color.secondary;
-            case "pending": case "inactive": return R.color.status_pending;
+              case "in_review": return R.color.status_in_review;
+              case "low": case "attention": return R.color.secondary;
+            case "pending": return R.color.status_pending;
+            case "inactive": return R.color.on_surface_variant;
             default: return R.color.primary_container;
         }
     }

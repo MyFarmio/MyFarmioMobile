@@ -45,19 +45,5 @@
         app:iconPadding="5dp"
         app:iconSize="18dp"
         app:iconTint="#002B02" />
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/field_detail_delete"
-        style="@style/Widget.Material3.Button.IconButton"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginStart="5dp"
-        android:minWidth="0dp"
-        android:insetTop="0dp"
-        android:insetBottom="0dp"
-        android:contentDescription="Eliminar"
-        app:backgroundTint="#FFEDEA"
-        app:cornerRadius="12dp"
-        app:icon="@drawable/st_delete"
-        app:iconSize="20dp"
-        app:iconTint="#690005" />
+    <ImageButton android:id="@+id/field_detail_delete" android:layout_width="40dp" android:layout_height="40dp" android:layout_marginStart="5dp" android:padding="10dp" android:scaleType="center" android:src="@drawable/st_delete" android:background="@drawable/bg_delete_icon_button" android:tint="@color/status_delete_icon" android:contentDescription="Eliminar" android:clickable="true" android:focusable="true" />
 </LinearLayout>

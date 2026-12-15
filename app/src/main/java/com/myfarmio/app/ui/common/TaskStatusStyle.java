@@ -30,7 +30,7 @@ public final class TaskStatusStyle {
     public static int color(String status) {
         switch(status) {
             case "planned": case "in_progress": return R.color.status_in_progress;
-            case "in_review": return R.color.secondary;
+            case "in_review": return R.color.status_in_review;
             case "completed": case "done": return R.color.status_completed;
             case "cancelled": return R.color.status_cancelled;
             case "pending": default: return R.color.status_pending;
@@ -39,10 +39,11 @@ public final class TaskStatusStyle {
 
     private static int background(String status) {
         switch(status) {
-            case "planned": case "in_progress": case "in_review": return R.drawable.bg_task_status_progress;
+            case "planned": case "in_progress": return R.drawable.bg_task_status_progress;
+            case "in_review": return R.drawable.bg_task_status_review;
             case "completed": case "done": return R.drawable.stitch_badge_success;
             case "cancelled": return R.drawable.stitch_badge_error;
-            case "pending": default: return R.drawable.bg_task_status_neutral;
+            case "pending": default: return R.drawable.bg_task_status_pending;
         }
     }
 

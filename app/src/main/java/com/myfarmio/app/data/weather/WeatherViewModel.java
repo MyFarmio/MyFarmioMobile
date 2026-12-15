@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.Locale;
+import android.content.SharedPreferences;
 import java.util.concurrent.TimeUnit;
 
 /** Current public forecast, shared by dashboard and climate detail. */
@@ -73,7 +74,10 @@ public final class WeatherViewModel extends AndroidViewModel {
     private double lastLongitude = Double.NaN;
     private long lastSuccessfulLoad;
 
-    public WeatherViewModel(@NonNull Application application) { super(application); }
+    public WeatherViewModel(@NonNull Application application) {
+        super(application);
+        restoreCache();
+    }
     public MutableLiveData<State> state() { return state; }
 
     public void load(double latitude, double longitude) {
@@ -102,23 +106,25 @@ public final class WeatherViewModel extends AndroidViewModel {
         activeCall.enqueue(new Callback() {
             @Override public void onFailure(@NonNull Call call, @NonNull IOException e) {
                 if (call.isCanceled()) return;
-                main.post(() -> state.setValue(State.failure(getApplication().getString(com.myfarmio.app.R.string.climate_connection_error), getApplication().getString(com.myfarmio.app.R.string.climate_no_data), previous)));
+                main.post(() -> { if (call == activeCall) state.setValue(State.failure(getApplication().getString(com.myfarmio.app.R.string.climate_connection_error), getApplication().getString(com.myfarmio.app.R.string.climate_no_data), previous)); });
             }
             @Override public void onResponse(@NonNull Call call, @NonNull Response response) {
                 if (call.isCanceled()) { response.close(); return; }
                 try (Response result = response) {
                     if (!result.isSuccessful() || result.body() == null) {
-                        main.post(() -> state.setValue(State.failure(getApplication().getString(com.myfarmio.app.R.string.climate_service_error), getApplication().getString(com.myfarmio.app.R.string.climate_no_data), previous)));
+                        main.post(() -> { if (call == activeCall) state.setValue(State.failure(getApplication().getString(com.myfarmio.app.R.string.climate_service_error), getApplication().getString(com.myfarmio.app.R.string.climate_no_data), previous)); });
                         return;
                     }
                     JSONObject json = new JSONObject(result.body().string());
                     State parsed = parse(json, latitude, longitude);
                     main.post(() -> {
+                        if (call != activeCall || call.isCanceled()) return;
                         lastSuccessfulLoad = SystemClock.elapsedRealtime();
                         state.setValue(parsed);
+                        persistCache(parsed, latitude, longitude);
                     });
                 } catch (Exception error) {
-                    main.post(() -> state.setValue(State.failure(getApplication().getString(com.myfarmio.app.R.string.climate_response_error), getApplication().getString(com.myfarmio.app.R.string.climate_no_data), previous)));
+                    main.post(() -> { if (call == activeCall) state.setValue(State.failure(getApplication().getString(com.myfarmio.app.R.string.climate_response_error), getApplication().getString(com.myfarmio.app.R.string.climate_no_data), previous)); });
                 }
             }
         });
@@ -144,6 +150,34 @@ public final class WeatherViewModel extends AndroidViewModel {
             formatted(number(daily, "precipitation_sum", 0), " mm", 1),
             formatted(number(daily, "et0_fao_evapotranspiration", 0), " mm", 1),
             String.format(Locale.US, "%.4f, %.4f", latitude, longitude), soilPercent);
+    }
+
+    private void persistCache(State value, double latitude, double longitude) {
+        getApplication().getSharedPreferences("weather_cache", 0).edit()
+            .putString("temperature", value.temperature).putString("condition", value.condition)
+            .putString("updated", value.updated).putString("humidity", value.humidity)
+            .putString("soil", value.soilMoisture).putString("wind", value.wind)
+            .putString("pressure", value.pressure).putString("uv", value.uv)
+            .putString("rain", value.rain).putString("et0", value.et0)
+            .putString("location", value.location).putFloat("soilPercent", (float) value.soilPercent)
+            .putLong("savedAt", System.currentTimeMillis()).putFloat("latitude", (float) latitude)
+            .putFloat("longitude", (float) longitude).apply();
+    }
+
+    private void restoreCache() {
+        SharedPreferences cache = getApplication().getSharedPreferences("weather_cache", 0);
+        if (!cache.contains("savedAt")) return;
+        state.setValue(new State(false, null, cache.getString("temperature", "—"),
+            cache.getString("condition", ""), cache.getString("updated", ""),
+            cache.getString("humidity", "—"), cache.getString("soil", "—"),
+            cache.getString("wind", "—"), cache.getString("pressure", "—"),
+            cache.getString("uv", "—"), cache.getString("rain", "—"),
+            cache.getString("et0", "—"), cache.getString("location", ""),
+            cache.getFloat("soilPercent", 0f)));
+        lastLatitude = cache.getFloat("latitude", Float.NaN);
+        lastLongitude = cache.getFloat("longitude", Float.NaN);
+        long age = System.currentTimeMillis() - cache.getLong("savedAt", 0L);
+        lastSuccessfulLoad = age >= 0 && age < 5 * 60 * 1000L ? SystemClock.elapsedRealtime() - age : 0;
     }
 
     private static int matchingHour(JSONObject hourly, String currentTime) {

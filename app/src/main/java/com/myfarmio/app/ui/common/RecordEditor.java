@@ -48,6 +48,10 @@ public final class RecordEditor {
     public RecordEditor(MobileUi.Sheet sheet, String module, Map<String,Object> record, RecordRepository repository, Runnable saved) {
         this.sheet=sheet; this.module=module; this.repository=repository; this.saved=saved;
         original = DemoRepository.copy(record);
+        if ("inventory".equals(module) && !original.containsKey("observations") && original.get("description") != null)
+            original.put("observations", original.get("description"));
+        if ("livestock".equals(module) && "critical".equals(String.valueOf(original.get("status"))))
+            original.put("status", "health_risk");
         if (original.get("id") == null && ("tasks".equals(module) || "fields".equals(module))) {
             String userId = SessionManager.getInstance(sheet.body.getContext()).getUserId();
             if (userId != null && !userId.trim().isEmpty()) original.put("responsible_user_id", userId);

@@ -55,19 +55,19 @@
                 <TextView android:id="@+id/profile_member_0" style="@style/StitchSmall" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="—" android:gravity="end" />
             </LinearLayout>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="14dp" android:paddingBottom="10dp">
-                <TextView style="@style/StitchSmall" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Identificador (Slug)" android:layout_marginEnd="12dp" />
+                <TextView style="@style/StitchSmall" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/profile_plan_label" android:layout_marginEnd="12dp" />
                 <TextView android:id="@+id/profile_member_1" style="@style/StitchSmall" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="—" android:gravity="end" />
             </LinearLayout>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="14dp" android:paddingBottom="10dp">
-                <TextView style="@style/StitchSmall" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Rol de usuario" android:layout_marginEnd="12dp" />
+                <TextView style="@style/StitchSmall" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/profile_role_label" android:layout_marginEnd="12dp" />
                 <TextView android:id="@+id/profile_member_2" style="@style/StitchSmall" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="—" android:gravity="end" />
             </LinearLayout>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="14dp" android:paddingBottom="10dp">
-                <TextView style="@style/StitchSmall" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Cargo de membresía" android:layout_marginEnd="12dp" />
+                <TextView style="@style/StitchSmall" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/profile_plan_status_label" android:layout_marginEnd="12dp" />
                 <TextView android:id="@+id/profile_member_3" style="@style/StitchSmall" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="—" android:gravity="end" />
             </LinearLayout>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="14dp" android:paddingBottom="10dp">
-                <TextView style="@style/StitchSmall" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Alta en organización" android:layout_marginEnd="12dp" />
+                <TextView style="@style/StitchSmall" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/profile_organization_status_label" android:layout_marginEnd="12dp" />
                 <TextView android:id="@+id/profile_member_4" style="@style/StitchSmall" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="—" android:gravity="end" />
             </LinearLayout>
         </LinearLayout>

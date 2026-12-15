@@ -10,6 +10,7 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.MutableLiveData;
 
 import com.myfarmio.app.auth.SessionManager;
+import com.myfarmio.app.auth.AccountSessionValidator;
 import com.myfarmio.app.network.SupabaseApiService;
 import com.myfarmio.app.network.SupabaseConfig;
 
@@ -32,10 +33,16 @@ public class LoginViewModel extends AndroidViewModel {
     public final MutableLiveData<Boolean> isLoading = new MutableLiveData<>(false);
     public final MutableLiveData<String> errorMessage = new MutableLiveData<>(null);
     public final MutableLiveData<Boolean> loginSuccess = new MutableLiveData<>(false);
+    private retrofit2.Call<?> authCall;
+    private AccountSessionValidator validator;
+    private long authRevision;
 
     public LoginViewModel(@NonNull Application application) { super(application); }
 
     public void login(String email, String password, Context context) {
+        SessionManager session = SessionManager.getInstance(context);
+        authRevision = session.beginAuthAttempt();
+        cancelRequests();
         isLoading.setValue(true);
         errorMessage.setValue(null);
         loginSuccess.setValue(false);
@@ -44,17 +51,21 @@ public class LoginViewModel extends AndroidViewModel {
             return;
         }
         SupabaseApiService api = SupabaseConfig.getRetrofit().create(SupabaseApiService.class);
-        api.login(new SupabaseApiService.LoginRequest(email, password)).enqueue(new Callback<SupabaseApiService.LoginResponse>() {
+        Call<SupabaseApiService.LoginResponse> loginCall = api.login(new SupabaseApiService.LoginRequest(email, password));
+        authCall = loginCall;
+        loginCall.enqueue(new Callback<SupabaseApiService.LoginResponse>() {
             @Override public void onResponse(Call<SupabaseApiService.LoginResponse> call, Response<SupabaseApiService.LoginResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
-                    acceptSession(response.body(), email, context);
+                    acceptSession(response.body(), email, context, authRevision);
                 } else {
-                    isLoading.postValue(false);
-                    errorMessage.postValue(authError(response.errorBody(), "El correo o la contraseña no son correctos."));
+                    if (session.isRevisionCurrent(authRevision)) {
+                        isLoading.postValue(false);
+                        errorMessage.postValue(authError(response.errorBody(), "El correo o la contraseña no son correctos."));
+                    }
                 }
             }
             @Override public void onFailure(Call<SupabaseApiService.LoginResponse> call, Throwable error) {
-                fail("Sin conexión. Verificá tu red.");
+                if (session.isRevisionCurrent(authRevision)) fail("Sin conexión. Verificá tu red.");
             }
         });
     }
@@ -66,7 +77,10 @@ public class LoginViewModel extends AndroidViewModel {
         secureRandom.nextBytes(random);
         String verifier = base64Url(random);
         String challenge = base64Url(MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.US_ASCII)));
-        SessionManager.getInstance(context).savePendingOAuth(verifier);
+        SessionManager session = SessionManager.getInstance(context);
+        authRevision = session.beginAuthAttempt();
+        cancelRequests();
+        session.savePendingOAuth(verifier);
         isLoading.setValue(true);
         errorMessage.setValue(null);
         loginSuccess.setValue(false);
@@ -81,6 +95,11 @@ public class LoginViewModel extends AndroidViewModel {
 
     public void handleGoogleCallback(Uri callback, Context context) {
         SessionManager session = SessionManager.getInstance(context);
+        if (session.getPendingOAuthVerifier() == null || session.getPendingOAuthVerifier().isEmpty()) {
+            fail("No se pudo validar el retorno de Google. Volvé a iniciar sesión.");
+            return;
+        }
+        authRevision = session.getRevision();
         String verifier = session.getPendingOAuthVerifier();
         session.clearPendingOAuth();
         String error = callback == null ? null : callback.getQueryParameter("error");
@@ -99,17 +118,19 @@ public class LoginViewModel extends AndroidViewModel {
             return;
         }
         SupabaseApiService api = SupabaseConfig.getRetrofit().create(SupabaseApiService.class);
-        api.exchangeOAuthCode(new SupabaseApiService.OAuthCodeExchange(code, verifier))
-            .enqueue(new Callback<SupabaseApiService.LoginResponse>() {
+        Call<SupabaseApiService.LoginResponse> oauthCall = api.exchangeOAuthCode(new SupabaseApiService.OAuthCodeExchange(code, verifier));
+        authCall = oauthCall;
+        oauthCall.enqueue(new Callback<SupabaseApiService.LoginResponse>() {
                 @Override public void onResponse(Call<SupabaseApiService.LoginResponse> call, Response<SupabaseApiService.LoginResponse> response) {
-                    if (response.isSuccessful() && response.body() != null) acceptSession(response.body(), null, context);
+                    if (!session.isRevisionCurrent(authRevision)) return;
+                    if (response.isSuccessful() && response.body() != null) acceptSession(response.body(), null, context, authRevision);
                     else {
                         isLoading.postValue(false);
                         errorMessage.postValue(authError(response.errorBody(), "No se pudo completar el inicio con Google."));
                     }
                 }
                 @Override public void onFailure(Call<SupabaseApiService.LoginResponse> call, Throwable error) {
-                    fail("No se pudo conectar con Supabase. Volvé a intentarlo.");
+                    if (session.isRevisionCurrent(authRevision)) fail("No se pudo conectar con Supabase. Volvé a intentarlo.");
                 }
             });
     }
@@ -122,49 +143,41 @@ public class LoginViewModel extends AndroidViewModel {
         }
     }
 
-    private void acceptSession(SupabaseApiService.LoginResponse body, String fallbackEmail, Context context) {
+    private void acceptSession(SupabaseApiService.LoginResponse body, String fallbackEmail, Context context, long revision) {
         String accessToken = body.accessToken;
         String refreshToken = body.refreshToken;
         String userId = body.user == null ? null : body.user.id;
         String email = body.user == null || body.user.email == null ? fallbackEmail : body.user.email;
-        String name = "Usuario";
+        String name = "";
         if (body.user != null && body.user.userMetadata != null) {
             String candidate = body.user.userMetadata.fullName != null ? body.user.userMetadata.fullName : body.user.userMetadata.name;
             if (candidate != null && !candidate.trim().isEmpty()) name = candidate;
         }
-        if (accessToken == null || refreshToken == null || userId == null || userId.isEmpty()) {
+        if (accessToken == null || refreshToken == null || userId == null || userId.isEmpty()
+                || email == null || !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             fail("No pudimos validar la sesión recibida.");
             return;
         }
         final String resolvedName = name;
         SessionManager session = SessionManager.getInstance(context);
-        session.saveSession(accessToken, refreshToken, userId, email, resolvedName, null, null);
-        SupabaseApiService api = SupabaseConfig.getRetrofit().create(SupabaseApiService.class);
-        api.getMemberships("eq." + userId, "eq.active", "organization_id", "created_at.asc")
-            .enqueue(new Callback<List<Map<String, Object>>>() {
-                @Override public void onResponse(Call<List<Map<String, Object>>> call, Response<List<Map<String, Object>>> response) {
-                    List<Map<String, Object>> memberships = response.body();
-                    if (!response.isSuccessful() || memberships == null || memberships.isEmpty()) {
-                        session.clearSession();
-                        fail("Tu usuario no tiene una organización activa asignada.");
-                        return;
-                    }
-                    Object organization = memberships.get(0).get("organization_id");
-                    if (organization == null || String.valueOf(organization).isEmpty()) {
-                        session.clearSession();
-                        fail("No pudimos resolver la organización de esta cuenta.");
-                        return;
-                    }
-                    session.saveSession(accessToken, refreshToken, userId, email, resolvedName, String.valueOf(organization), null);
-                    isLoading.postValue(false);
-                    loginSuccess.postValue(true);
-                }
-                @Override public void onFailure(Call<List<Map<String, Object>>> call, Throwable error) {
-                    session.clearSession();
-                    fail("No pudimos cargar tu organización. Revisá la conexión e intentá de nuevo.");
-                }
-            });
+        if (!session.saveSessionIfCurrent(revision, accessToken, refreshToken, userId, email, resolvedName, null, null)) return;
+        validator = new AccountSessionValidator(session, revision, result -> {
+            if (result.valid && !session.isRevisionCurrent(revision)) return;
+            if (!result.valid && session.isRevisionCurrent(revision)) session.clearSession();
+            isLoading.postValue(false);
+            if (result.valid) loginSuccess.postValue(true);
+            else errorMessage.postValue(result.message);
+        });
+        validator.validate();
     }
+
+    public void reportValidationError(String message) { if (message != null) errorMessage.setValue(message); }
+    public void cancelPendingAndReset() { cancelRequests(); isLoading.setValue(false); loginSuccess.setValue(false); }
+    private void cancelRequests() {
+        if (authCall != null) { authCall.cancel(); authCall = null; }
+        if (validator != null) { validator.cancel(); validator = null; }
+    }
+    @Override protected void onCleared() { cancelRequests(); super.onCleared(); }
 
     private String authError(ResponseBody body, String fallback) {
         String message = fallback;

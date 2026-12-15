@@ -1,0 +1,4 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="@color/weather_icon_cloud" android:pathData="M19,13H6a4,4 0,0 1,0 -8h0.5A5.5,5.5 0,0 1,17,4a4.5,4.5 0,0 1,2,9Z" />
+    <path android:fillColor="@color/weather_icon_storm" android:pathData="M13,12l-4,6h3l-1,5 5,-7h-3l1,-4z" />
+</vector>

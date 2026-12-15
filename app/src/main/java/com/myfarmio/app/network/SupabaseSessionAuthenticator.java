@@ -30,6 +30,8 @@ final class SupabaseSessionAuthenticator implements Authenticator {
         if (session == null || responseCount(response) > 1
             || response.request().url().encodedPath().contains("/auth/v1/token")) return null;
         synchronized (SupabaseSessionAuthenticator.class) {
+            Long requestRevision = response.request().tag(Long.class);
+            if (requestRevision == null || !session.isRevisionCurrent(requestRevision)) return null;
             String latestToken = session.getAccessToken();
             String usedAuthorization = response.request().header("Authorization");
             if (latestToken != null && !("Bearer " + latestToken).equals(usedAuthorization)) {
@@ -37,6 +39,7 @@ final class SupabaseSessionAuthenticator implements Authenticator {
             }
             String refreshToken = session.getRefreshToken();
             if (refreshToken == null || refreshToken.isEmpty()) return null;
+            long refreshRevision = requestRevision;
             JSONObject payload = new JSONObject();
             try { payload.put("refresh_token", refreshToken); }
             catch (org.json.JSONException error) { return null; }
@@ -55,7 +58,7 @@ final class SupabaseSessionAuthenticator implements Authenticator {
                 String access = tokens.optString("access_token", "");
                 String rotatedRefresh = tokens.optString("refresh_token", "");
                 if (access.isEmpty() || rotatedRefresh.isEmpty()) return null;
-                session.updateAuthTokens(access, rotatedRefresh);
+                if (!session.updateAuthTokensIfCurrent(refreshRevision, refreshToken, access, rotatedRefresh)) return null;
                 return response.request().newBuilder().header("Authorization", "Bearer " + access).build();
             } catch (org.json.JSONException malformed) {
                 return null;

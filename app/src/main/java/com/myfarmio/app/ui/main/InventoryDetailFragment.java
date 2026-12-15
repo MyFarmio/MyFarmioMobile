@@ -98,7 +98,7 @@ public class InventoryDetailFragment extends Fragment {
         if(expiry.isEmpty()) expiry=RecordText.value(item,"expiry");
         MobileUi.text(view,R.id.inventory_detail_expiry,expiry.isEmpty()?"—":RecordText.dateLabel(expiry));
         MobileUi.text(view,R.id.inventory_detail_location,RecordText.or(item,"location",RecordText.or(item,"depot",RecordText.or(item,"storage_location","—"))));
-        String observations=RecordText.or(item,"observations",RecordText.value(item,"notes"));
+        String observations=RecordText.or(item,"observations",RecordText.or(item,"description",RecordText.value(item,"notes")));
         MobileUi.text(view,R.id.inventory_detail_observations,observations.isEmpty()?"—":observations);
     }
 

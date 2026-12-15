@@ -101,7 +101,14 @@ public final class SupabaseRecordRepository implements RecordRepository {
         if ("animals".equals(module) && out.get("health_status") != null) {
             String health = text(out.get("health_status"));
             if ("observation".equals(health)) out.put("health_status", "monitoring");
-            else if ("critical".equals(health)) out.put("health_status", "health_risk");
+            else if ("health_risk".equals(health)) out.put("health_status", "critical");
+        }
+        if ("livestock".equals(module) && "health_risk".equals(text(out.get("status")))) {
+            out.put("status", "critical");
+        }
+        if ("inventory".equals(module) && source.containsKey("observations")) {
+            out.put("description", source.get("observations"));
+            out.remove("observations");
         }
         if (create) {
             out.put("organization_id", session.getOrganizationId());
@@ -110,6 +117,9 @@ public final class SupabaseRecordRepository implements RecordRepository {
         if (!"tasks".equals(module)) out.put("updated_by", session.getUserId());
         if ("tasks".equals(module)) {
             out.put("module_key", "tasks");
+            // Match the web task-db-mappers contract and the Supabase enum.
+            // "in_review" is a UI state; the database stores it as in_progress.
+            if ("in_review".equals(text(out.get("status")))) out.put("status", "in_progress");
             if (out.containsKey("related_entity_id")) out.put("related_entity_type", "plot");
         }
         if ("finance".equals(module) && !out.containsKey("module_key")) out.put("module_key", "finance");
@@ -299,8 +309,14 @@ public final class SupabaseRecordRepository implements RecordRepository {
             if (response.errorBody() != null) body = response.errorBody().string();
         } catch (java.io.IOException ignored) { }
         if (!body.trim().isEmpty()) {
-            Log.e("MyFarmioSupabase", "HTTP " + response.code() + " response body: " + body);
-            return "Supabase respondió HTTP " + response.code() + ": " + body;
+            // Error bodies can contain server details; show a short actionable error and never log payloads.
+            try {
+                JSONObject payload = new JSONObject(body);
+                String message = payload.optString("message", "").trim();
+                if (!message.isEmpty()) return "No se pudo guardar (HTTP " + response.code() + "): "
+                    + message.substring(0, Math.min(180, message.length()));
+            } catch (Exception ignored) { }
+            return "Supabase respondió HTTP " + response.code() + ". Revisá el estado y los datos e intentá de nuevo.";
         }
         return error(response.code());
     }

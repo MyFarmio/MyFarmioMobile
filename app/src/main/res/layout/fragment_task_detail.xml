@@ -50,21 +50,7 @@
             app:iconPadding="5dp"
             app:backgroundTint="#EAF6DF"
             app:cornerRadius="12dp" />
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/task_detail_delete"
-            style="@style/Widget.Material3.Button.IconButton"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:layout_marginStart="5dp"
-            android:minWidth="0dp"
-            android:insetTop="0dp"
-            android:insetBottom="0dp"
-            android:contentDescription="Eliminar tarea"
-            app:icon="@drawable/st_delete"
-            app:iconSize="20dp"
-            app:iconTint="#690005"
-            app:backgroundTint="#FFEDEA"
-            app:cornerRadius="12dp" />
+        <ImageButton android:id="@+id/task_detail_delete" android:layout_width="40dp" android:layout_height="40dp" android:layout_marginStart="5dp" android:padding="10dp" android:scaleType="center" android:src="@drawable/st_delete" android:background="@drawable/bg_delete_icon_button" android:tint="@color/status_delete_icon" android:contentDescription="Eliminar tarea" android:clickable="true" android:focusable="true" />
     </LinearLayout>
     <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#E1E3DE" />
 

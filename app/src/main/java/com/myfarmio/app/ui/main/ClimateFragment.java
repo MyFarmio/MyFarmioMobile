@@ -13,6 +13,10 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.ImageView;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.TransitionDrawable;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
@@ -32,6 +36,7 @@ public class ClimateFragment extends Fragment {
     private LocationManager locationManager;
     private LocationListener locationListener;
     private boolean permissionRequestMade;
+    private String appliedWeatherKey = "";
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Runnable locationTimeout;
 
@@ -52,6 +57,7 @@ public class ClimateFragment extends Fragment {
 
     @Override public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         root = view;
+        appliedWeatherKey = "";
         weather = new ViewModelProvider(requireActivity()).get(WeatherViewModel.class);
         view.findViewById(R.id.climate_windows_card).setVisibility(View.GONE);
         view.findViewById(R.id.climate_crop_card).setVisibility(View.GONE);
@@ -146,6 +152,7 @@ public class ClimateFragment extends Fragment {
         text(R.id.climate_temperature, state.temperature);
         text(R.id.climate_condition, state.condition);
         text(R.id.climate_updated, state.updated);
+        applyWeatherTheme(state.condition);
         text(R.id.climate_value_0, state.humidity);
         text(R.id.climate_value_1, state.wind);
         text(R.id.climate_value_2, state.pressure);
@@ -160,6 +167,68 @@ public class ClimateFragment extends Fragment {
         com.google.android.material.button.MaterialButton button = root.findViewById(R.id.climate_register);
         button.setEnabled(!state.loading);
         button.setText(state.loading ? R.string.climate_update_loading : R.string.climate_update_button);
+    }
+
+    private void applyWeatherTheme(String condition) {
+        if (root == null) return;
+        String value = condition == null ? "" : condition.toLowerCase(java.util.Locale.ROOT);
+        String key = weatherKey(value);
+        int start, end, accent, icon;
+        if ("rainy".equals(key)) {
+            start=R.color.weather_rain_start; end=R.color.weather_rain_end; accent=R.color.weather_rain_accent;
+            icon=value.contains("torment")?R.drawable.ic_weather_storm:R.drawable.ic_weather_rain;
+        } else if ("sunny".equals(key)) {
+            start=R.color.weather_sun_start; end=R.color.weather_sun_end; accent=R.color.weather_sun_accent; icon=R.drawable.st_wb_sunny;
+        } else {
+            start=R.color.weather_cloud_start; end=R.color.weather_cloud_end; accent=R.color.weather_cloud_accent;
+            if (value.contains("niebla")) icon=R.drawable.ic_weather_fog;
+            else if (value.contains("nieve") || value.contains("nevada") || value.contains("nublado")) icon=R.drawable.ic_weather_cloud;
+            else icon=R.drawable.ic_weather_stitch;
+        }
+        android.content.Context context = requireContext();
+        GradientDrawable gradient = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            new int[]{context.getColor(start), context.getColor(end)});
+        gradient.setCornerRadius(com.myfarmio.app.ui.common.MobileUi.dp(context, 20));
+        View hero = root.findViewById(R.id.climate_hero);
+        if (!key.equals(appliedWeatherKey)) {
+            Drawable previous=hero.getBackground();
+            if (previous==null) hero.setBackground(gradient);
+            else {
+                TransitionDrawable transition=new TransitionDrawable(new Drawable[]{previous,gradient});
+                transition.setCrossFadeEnabled(true); hero.setBackground(transition); transition.startTransition(400);
+            }
+            appliedWeatherKey=key;
+        }
+        int foreground = context.getColor(R.color.on_weather);
+        ((TextView) root.findViewById(R.id.climate_location)).setTextColor(foreground);
+        ((TextView) root.findViewById(R.id.climate_temperature)).setTextColor(foreground);
+        ((TextView) root.findViewById(R.id.climate_condition)).setTextColor(foreground);
+        ((TextView) root.findViewById(R.id.climate_updated)).setTextColor(foreground);
+        ImageView image = root.findViewById(R.id.climate_icon);
+        image.setImageResource(icon); image.setColorFilter(context.getColor(R.color.primary));
+        GradientDrawable badge=new GradientDrawable();
+        badge.setShape(GradientDrawable.RECTANGLE); badge.setColor(context.getColor(accent));
+        badge.setCornerRadius(com.myfarmio.app.ui.common.MobileUi.dp(context,16)); image.setBackground(badge);
+        ImageView atmosphere=root.findViewById(R.id.climate_ambient);
+        atmosphere.setImageResource(icon); atmosphere.setColorFilter(foreground);
+    }
+
+    public static int iconForCondition(String condition) {
+        String value=condition==null?"":condition.toLowerCase(java.util.Locale.ROOT);
+        if (value.trim().isEmpty()) return R.drawable.ic_weather_stitch;
+        String key=weatherKey(value);
+        if ("rainy".equals(key)) return value.contains("torment")?R.drawable.ic_weather_storm:R.drawable.ic_weather_rain;
+        if ("sunny".equals(key)) return R.drawable.st_wb_sunny;
+        if (value.contains("niebla")) return R.drawable.ic_weather_fog;
+        if (value.contains("nublado")||value.contains("nieve")||value.contains("nevada")) return R.drawable.ic_weather_cloud;
+        return R.drawable.ic_weather_stitch;
+    }
+
+    private static String weatherKey(String condition) {
+        if (condition.contains("lluv") || condition.contains("lloviz") || condition.contains("torment")
+            || condition.contains("chaparr") || condition.contains("chubasc")) return "rainy";
+        if (condition.contains("solead") || condition.contains("despej") || condition.contains("claro")) return "sunny";
+        return "cloudy";
     }
 
     private void text(int id, String value) {

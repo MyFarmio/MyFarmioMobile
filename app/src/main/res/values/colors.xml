@@ -50,10 +50,31 @@
     <color name="on_error_container">#93000A</color>
 
     <!-- Estados de tarea -->
-    <color name="status_pending">#72796E</color>
+    <color name="status_pending">#8A5A00</color>
     <color name="status_in_progress">#1B6EBE</color>
+    <color name="status_in_progress_container">#DCEBFA</color>
+    <color name="status_in_review">#6B4FA1</color>
+    <color name="status_pending_container">#FFFFE0A3</color>
+    <color name="status_review_container">#FFE9DDF8</color>
+    <color name="status_delete_icon">#690005</color>
     <color name="status_completed">#154212</color>
     <color name="status_cancelled">#BA1A1A</color>
+    <color name="weather_sun_start">#C26D14</color>
+    <color name="weather_sun_end">#E09F3E</color>
+    <color name="weather_sun_accent">#FEF3C7</color>
+    <color name="weather_cloud_start">#2F4540</color>
+    <color name="weather_cloud_end">#5B746E</color>
+    <color name="weather_cloud_accent">#E3EFEA</color>
+    <color name="weather_rain_start">#1E2D3D</color>
+    <color name="weather_rain_end">#3B526B</color>
+    <color name="weather_rain_accent">#BAE6FD</color>
+    <color name="on_weather">#FFFFFF</color>
+    <color name="weather_icon_cloud">#FFFFFFFF</color>
+    <color name="weather_icon_rain">#FFBFE4FF</color>
+    <color name="weather_icon_storm">#FFFFD166</color>
+    <color name="weather_icon_fog">#FFDCE7E2</color>
+    <color name="weather_metric_surface">#F2FFFFFF</color>
+    <color name="weather_divider">#40FFFFFF</color>
 
     <!-- Prioridades -->
     <color name="priority_low">#72796E</color>

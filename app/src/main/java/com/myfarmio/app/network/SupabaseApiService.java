@@ -18,6 +18,9 @@ import retrofit2.http.QueryMap;
 
 public interface SupabaseApiService {
 
+    @GET("auth/v1/user")
+    Call<User> getCurrentUser();
+
     // Endpoint para login con password (Supabase auth)
     @Headers({"Content-Type: application/json"})
     @POST("auth/v1/token?grant_type=password")
@@ -69,7 +72,8 @@ public interface SupabaseApiService {
     Call<List<Map<String, Object>>> getMemberships(@Query(value = "user_id", encoded = true) String userEq,
                                                     @Query(value = "status", encoded = true) String statusEq,
                                                     @Query(value = "select", encoded = true) String select,
-                                                    @Query(value = "order", encoded = true) String order);
+                                                    @Query(value = "order", encoded = true) String order,
+                                                    @Query(value = "deleted_at", encoded = true) String deletedAt);
 
     @GET("rest/v1/{table}")
     Call<List<Map<String, Object>>> listRecords(@Path("table") String table, @QueryMap Map<String, String> query);
