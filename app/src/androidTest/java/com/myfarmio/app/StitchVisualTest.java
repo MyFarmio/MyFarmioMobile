@@ -26,8 +26,8 @@ public class StitchVisualTest {
         Assume.assumeTrue("Requires an existing non-demo session",session.isLoggedIn()&&!"demo-user-id".equals(session.getUserId()));
         try(ActivityScenario<MainActivity> scenario=ActivityScenario.launch(MainActivity.class)) {
             Thread.sleep(1200); instrumentation.waitForIdleSync();
-            int[] routes={R.id.nav_dashboard,R.id.nav_campos,R.id.nav_ganado,R.id.nav_tareas,R.id.nav_inventario,R.id.nav_finanzas,R.id.nav_finance_history,R.id.nav_clima,R.id.nav_perfil};
-            String[] names={"dashboard","campos","ganado","tareas","inventario","finanzas","historial","clima","perfil"};
+            int[] routes={R.id.nav_tareas,R.id.nav_campos,R.id.nav_ganado,R.id.nav_inventario,R.id.nav_finanzas,R.id.nav_finance_history,R.id.nav_clima,R.id.nav_perfil};
+            String[] names={"tareas","campos","ganado","inventario","finanzas","historial","clima","perfil"};
             for(int i=0;i<routes.length;i++) {
                 final int route=routes[i];
                 scenario.onActivity(activity->host(activity).getNavController().navigate(route));
@@ -46,7 +46,7 @@ public class StitchVisualTest {
                     Thread.sleep(120); capture(names[i]+"-"+page);
                 }
             }
-            scenario.onActivity(activity->host(activity).getNavController().navigate(R.id.nav_dashboard));
+            scenario.onActivity(activity->host(activity).getNavController().navigate(R.id.nav_tareas));
             instrumentation.waitForIdleSync();
             scenario.onActivity(activity->activity.findViewById(R.id.main_fab).performClick());
             Thread.sleep(300);capture("fab-open");
@@ -69,7 +69,7 @@ public class StitchVisualTest {
         if(view.getVisibility()!=View.VISIBLE)return;
         if(view instanceof TextView) {
             TextView text=(TextView)view;
-            if(text.getLayout()!=null&&text.getGlobalVisibleRect(new android.graphics.Rect())&&text.getId()!=R.id.header_organization)
+            if(text.getLayout()!=null&&text.getGlobalVisibleRect(new android.graphics.Rect()))
                 for(int line=0;line<text.getLayout().getLineCount();line++) assertEquals("Truncated: "+text.getText(),0,text.getLayout().getEllipsisCount(line));
         }
         if(view instanceof ViewGroup)for(int i=0;i<((ViewGroup)view).getChildCount();i++)checkVisibleText(((ViewGroup)view).getChildAt(i));
