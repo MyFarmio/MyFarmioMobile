@@ -92,10 +92,22 @@ public class SecondaryFragment extends Fragment {
         view.findViewById(R.id.finance_period).setOnClickListener(v->periods());
         view.findViewById(R.id.secondary_export).setOnClickListener(v->export());
         view.findViewById(R.id.finance_history).setOnClickListener(v->history());
+        if(finance) {
+            view.findViewById(R.id.finance_export_frame).setVisibility(View.GONE);
+            view.findViewById(R.id.finance_active_chips).setVisibility(View.GONE);
+            View filterRow=(View)view.findViewById(R.id.secondary_filter).getParent();
+            ViewGroup oldParent=(ViewGroup)filterRow.getParent();
+            ViewGroup recent=(ViewGroup)view.findViewById(R.id.secondary_records).getParent();
+            if(oldParent!=recent) { oldParent.removeView(filterRow); recent.addView(filterRow,1); }
+        }
         androidx.swiperefreshlayout.widget.SwipeRefreshLayout swipe = view.findViewById(R.id.secondary_swipe);
         swipe.setColorSchemeResources(R.color.stitch_primary);
         swipe.setOnRefreshListener(this::reload);
         view.findViewById(R.id.finance_accounts).setOnClickListener(v->info("Detalle de cuentas",workspace.isDemo()?"Caja demo en ARS. El saldo disponible incluye únicamente ingresos y gastos cobrados o pagados.":"El detalle por cuenta no está disponible en esta consulta."));
+        hideFinanceSection(R.id.finance_receivable,3);
+        hideFinanceSection(R.id.finance_margin_progress,1);
+        hideFinanceSection(R.id.finance_reports,1);
+        hideFinanceSection(R.id.finance_budget_count,2);
         view.findViewById(R.id.inventory_distribution).setOnClickListener(v->info("Distribución de almacén",or(StitchUi.demo(workspace,"inventory"),"depot","No hay ubicaciones de almacén disponibles.")));
         int[] categoryIds={R.id.category_seeds,R.id.category_fertilizer,R.id.category_health,R.id.category_fuel};
         String[] categories={"Total","Disponibles","Bajo","Críticos"};
@@ -117,10 +129,22 @@ public class SecondaryFragment extends Fragment {
                     if(workspace.isDemo())render();else reload();
                 });
             }
+        } else {
+            androidx.navigation.NavBackStackEntry entry=androidx.navigation.fragment.NavHostFragment.findNavController(this).getCurrentBackStackEntry();
+            if(entry!=null) {
+                androidx.lifecycle.SavedStateHandle results=entry.getSavedStateHandle();
+                results.<Boolean>getLiveData("finance_refresh_result").observe(getViewLifecycleOwner(),refresh->{if(!Boolean.TRUE.equals(refresh))return;results.remove("finance_refresh_result");reload();});
+                results.<Boolean>getLiveData("finance_deleted_result").observe(getViewLifecycleOwner(),deleted->{if(!Boolean.TRUE.equals(deleted))return;results.remove("finance_deleted_result");reload();});
+            }
         }
         model.state.observe(getViewLifecycleOwner(),state->render());
         workspace.revision.observe(getViewLifecycleOwner(),revision->{render(); if(!workspace.isDemo())reload();});
         if(!workspace.isDemo()) reload();
+    }
+    private void hideFinanceSection(int childId,int levels) {
+        View child=root.findViewById(childId);
+        for(int i=0;i<levels&&child!=null;i++) { if(!(child.getParent() instanceof View))return; child=(View)child.getParent(); }
+        if(child!=null)child.setVisibility(View.GONE);
     }
     private void reload() {
         SessionManager session=SessionManager.getInstance(requireContext());
@@ -167,53 +191,14 @@ public class SecondaryFragment extends Fragment {
         current.show();
     }
     private void detail(Map<String,Object> row) {
-        if(!finance) {
+        if(finance) {
+            Bundle arguments=new Bundle(); arguments.putString("finance_data",new com.google.gson.Gson().toJson(row));
+            androidx.navigation.fragment.NavHostFragment.findNavController(this).navigate(R.id.nav_finance_detail,arguments);
+        } else {
             Bundle arguments=new Bundle();
             arguments.putString("inventory_data",new org.json.JSONObject(row).toString());
             androidx.navigation.fragment.NavHostFragment.findNavController(this).navigate(R.id.nav_inventory_detail,arguments);
-            return;
         }
-        String itemTitle=or(row,finance?"description":"name","Registro");
-        String status=value(row,"status");
-        MobileUi.Sheet current=open(itemTitle);
-        current.detailHeader(MobileUi.detailIcon(finance?"finance":"inventory"),itemTitle,label(status),MobileUi.detailStatusColor(status));
-        if(finance) current.metricRow(R.drawable.st_payments,R.string.detail_amount,(value(row,"currency").isEmpty()?"":value(row,"currency")+" ")+amount(number(row,"amount")),R.drawable.st_calendar_month,R.string.detail_date,dateLabel(value(row,"date")));
-        else current.metricRow(R.drawable.st_inventory_2,R.string.detail_stock,amount(number(row,"quantity"))+" "+value(row,"unit"),R.drawable.st_warehouse,R.string.form_storage_location,value(row,"depot"));
-        if(finance) {
-            current.row("Tipo de movimiento","income".equals(value(row,"movement_type"))?"Ingreso":"Gasto");
-            current.row("Categoría",label(value(row,"category")));
-            current.row("Fecha de vencimiento",dateLabel(value(row,"due_date")));
-            current.row("Área/módulo asociado",label(value(row,"finance_module")));
-            current.row("Método de pago",label(value(row,"payment_method")));
-            current.row("Contraparte",value(row,"counterparty"));
-            current.row("Referencia / Comprobante",value(row,"reference_code"));
-            current.row("Observaciones",value(row,"notes"));
-        } else {
-            current.row("Categoría",label(value(row,"category")));
-            current.row("Lote",value(row,"lot"));
-            current.row("Stock objetivo",value(row,"capacity"));
-            current.row("Unidad de medida",value(row,"unit"));
-            current.row("Punto de reposición",value(row,"reorder_point"));
-            current.row("Vencimiento",dateLabel(value(row,"expiry_date")));
-            current.row("Observaciones",value(row,"observations"));
-        }
-        if(workspace.isDemo()) {
-            current.primary("Editar en demo",()->edit(row));
-            current.danger("Eliminar de la demo",()->new MaterialAlertDialogBuilder(requireContext()).setTitle("¿Eliminar este registro local?")
-                .setMessage("Esta acción no afecta a tu organización.").setNegativeButton("Cancelar",null).setPositiveButton("Eliminar",(d,w)->{
-                    workspace.records().delete(finance?"finance":"inventory",value(row,"id")); current.dismiss();
-                }).show());
-        } else {
-            current.primary("Editar",()->{current.dismiss();edit(row);});
-            current.danger("Eliminar",()->new MaterialAlertDialogBuilder(requireContext()).setTitle("¿Eliminar registro?")
-                .setMessage("Se ocultará de la lista en la web y en mobile.").setNegativeButton("Cancelar",null)
-                .setPositiveButton("Eliminar",(d,w)->new SupabaseRecordRepository(requireContext(), SessionManager.getInstance(requireContext()))
-                    .deleteAsync(finance?"finance":"inventory",value(row,"id"),error->{
-                        if(error!=null) Toast.makeText(requireContext(),error,Toast.LENGTH_LONG).show();
-                        else {current.dismiss();reload();}
-                    })).show());
-        }
-        current.show();
     }
     private void filters() {
         MobileUi.Sheet current=open(getString(R.string.finance_filter_title));
@@ -320,10 +305,11 @@ public class SecondaryFragment extends Fragment {
         MobileUi.text(root,R.id.finance_budget_detail,reliable?(income>=expense?"Sin desvíos críticos en el período.":"Los gastos superan a los ingresos."): "Sin información disponible.");
         renderFinanceControls();
         LinearLayout list=root.findViewById(R.id.secondary_records);list.removeAllViews();
+        ((com.google.android.material.button.MaterialButton)root.findViewById(R.id.finance_history)).setText("Ver todo ("+all.size()+")");
         int shown=0;
         for(Map<String,Object> row:all) {
             if(!filter.isEmpty()&&!filter.equals(value(row,"movement_type")))continue;
-            if(shown++>=5)continue;
+            if(shown++>=3)continue;
             View card=getLayoutInflater().inflate(R.layout.item_stitch_transaction,list,false);
             boolean incoming="income".equals(value(row,"movement_type"));
             MobileUi.text(card,R.id.transaction_name,or(row,"description","Movimiento"));

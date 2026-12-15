@@ -68,6 +68,12 @@ public final class FinanceHistoryFragment extends Fragment {
         view.findViewById(R.id.history_load_more).setOnClickListener(v->model.loadMore());
         model.state.observe(getViewLifecycleOwner(),state->render());
         workspace.revision.observe(getViewLifecycleOwner(),revision->render());
+        androidx.navigation.NavBackStackEntry entry=androidx.navigation.fragment.NavHostFragment.findNavController(this).getCurrentBackStackEntry();
+        if(entry!=null) {
+            androidx.lifecycle.SavedStateHandle results=entry.getSavedStateHandle();
+            results.<Boolean>getLiveData("finance_refresh_result").observe(getViewLifecycleOwner(),refresh->{if(!Boolean.TRUE.equals(refresh))return;results.remove("finance_refresh_result");if(!workspace.isDemo())model.load(organization,true);else render();});
+            results.<Boolean>getLiveData("finance_deleted_result").observe(getViewLifecycleOwner(),deleted->{if(!Boolean.TRUE.equals(deleted))return;results.remove("finance_deleted_result");if(!workspace.isDemo())model.load(organization,true);else render();});
+        }
         if (!workspace.isDemo()) model.load(organization, false);
         else render();
     }
@@ -130,20 +136,8 @@ public final class FinanceHistoryFragment extends Fragment {
     }
 
     private void detail(Map<String,Object> row) {
-        MobileUi.Sheet sheet = new MobileUi.Sheet(requireContext(),or(row,"description","Movimiento"));
-        String status=value(row,"status");
-        sheet.detailHeader(MobileUi.detailIcon("finance"),or(row,"description","Movimiento"),label(status),MobileUi.detailStatusColor(status));
-        sheet.metricRow(R.drawable.st_payments,R.string.detail_amount,(value(row,"currency").isEmpty()?"":value(row,"currency")+" ")+amount(number(row,"amount")),R.drawable.st_calendar_month,R.string.detail_date,dateLabel(value(row,"date")));
-        sheet.row("Tipo de movimiento","income".equals(value(row,"movement_type"))?"Ingreso":"Gasto");
-        sheet.row("Categoría",value(row,"category"));
-        sheet.row("Fecha de vencimiento",dateLabel(value(row,"due_date")));
-        sheet.row("Área/módulo asociado",value(row,"finance_module"));
-        sheet.row("Método de pago",value(row,"payment_method"));
-        sheet.row("Contraparte",value(row,"counterparty"));
-        sheet.row("Referencia / Comprobante",value(row,"reference_code"));
-        sheet.row("Observaciones",value(row,"notes"));
-        sheet.primary("Cerrar",sheet::dismiss);
-        sheet.show();
+        Bundle args=new Bundle(); args.putString("finance_data",new com.google.gson.Gson().toJson(row));
+        androidx.navigation.fragment.NavHostFragment.findNavController(this).navigate(R.id.nav_finance_detail,args);
     }
 
     @Override public void onDestroyView() { root = null; super.onDestroyView(); }

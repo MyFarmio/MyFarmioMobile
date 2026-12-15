@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@color/background">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="64dp" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="16dp" android:background="#FFFFFF">
+        <ImageButton android:id="@+id/inventory_detail_back" android:layout_width="40dp" android:layout_height="40dp" android:padding="10dp" android:background="@drawable/bg_task_back_button" android:src="@drawable/ic_arrow_back_stitch" android:contentDescription="Volver" />
+        <TextView android:id="@+id/inventory_detail_toolbar_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="10dp" android:text="Detalle" android:textColor="#191C1A" android:textSize="19sp" android:fontFamily="@font/manrope" android:textStyle="bold" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/finance_detail_export" style="@style/StitchButton" android:layout_width="40dp" android:layout_height="40dp" android:minWidth="0dp" android:padding="0dp" android:contentDescription="Exportar o compartir" app:icon="@drawable/st_download" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/inventory_detail_edit" android:layout_width="wrap_content" android:layout_height="40dp" android:layout_marginStart="5dp" android:minWidth="0dp" android:paddingHorizontal="10dp" android:text="Editar" android:textColor="#002B02" android:textSize="13sp" android:textStyle="bold" android:textAllCaps="false" app:icon="@drawable/st_edit" app:iconSize="18dp" app:iconTint="#002B02" app:backgroundTint="#EAF6DF" app:cornerRadius="12dp" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/inventory_detail_delete" style="@style/Widget.Material3.Button.IconButton" android:layout_width="40dp" android:layout_height="40dp" android:layout_marginStart="5dp" android:minWidth="0dp" android:contentDescription="Eliminar" app:icon="@drawable/st_delete" app:iconTint="#690005" app:backgroundTint="#FFEDEA" app:cornerRadius="12dp" />
+    </LinearLayout>
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp" android:paddingBottom="24dp">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/bg_stitch_card" android:padding="16dp">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                    <TextView android:id="@+id/finance_detail_type" style="@style/StitchBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingHorizontal="8dp" android:paddingVertical="4dp" />
+                    <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" />
+                    <TextView android:id="@+id/finance_detail_status" style="@style/StitchBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingHorizontal="8dp" android:paddingVertical="4dp" />
+                </LinearLayout>
+                <TextView android:id="@+id/finance_detail_description" style="@style/StitchSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:textSize="18sp" />
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="10dp" android:background="@color/stitch_divider" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+                    <TextView android:id="@+id/finance_detail_amount" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textSize="26sp" android:textStyle="bold" />
+                    <TextView android:id="@+id/finance_detail_date" style="@style/StitchBody" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" />
+                </LinearLayout>
+                <TextView android:id="@+id/finance_detail_category" style="@style/StitchBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" />
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/bg_stitch_card" android:padding="16dp" android:layout_marginTop="12dp">
+                <TextView style="@style/StitchSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Información adicional" android:textSize="15sp" />
+                <include layout="@layout/item_finance_detail_row" android:id="@+id/finance_detail_due_row" />
+                <include layout="@layout/item_finance_detail_row" android:id="@+id/finance_detail_module_row" />
+                <include layout="@layout/item_finance_detail_row" android:id="@+id/finance_detail_payment_row" />
+                <include layout="@layout/item_finance_detail_row" android:id="@+id/finance_detail_counterparty_row" />
+                <include layout="@layout/item_finance_detail_row" android:id="@+id/finance_detail_reference_row" />
+                <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginTop="12dp" android:background="@color/stitch_divider" />
+                <TextView android:id="@+id/finance_detail_notes_label" style="@style/StitchSmall" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:text="Observaciones" android:textStyle="bold" />
+                <TextView android:id="@+id/finance_detail_notes" style="@style/StitchBody" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

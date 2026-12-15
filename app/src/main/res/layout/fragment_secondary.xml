@@ -145,10 +145,10 @@
         </LinearLayout>
         <LinearLayout android:id="@+id/finance_content" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="16dp">
-                <com.google.android.material.button.MaterialButton android:id="@+id/secondary_filter" style="@style/MobileOutlineButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/finance_filter_button" app:icon="@drawable/st_tune" />
-                <com.google.android.material.button.MaterialButton android:id="@+id/finance_period" style="@style/MobileOutlineButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/finance_period_button" app:icon="@drawable/st_calendar_month" android:layout_marginHorizontal="6dp" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/secondary_filter" style="@style/StitchButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:minHeight="40dp" android:text="@string/finance_filter_button" app:icon="@drawable/st_tune" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/finance_period" style="@style/StitchButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:minHeight="40dp" android:text="@string/finance_period_button" app:icon="@drawable/st_calendar_month" android:layout_marginHorizontal="6dp" />
             </LinearLayout>
-            <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp">
+            <FrameLayout android:id="@+id/finance_export_frame" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp">
                 <com.google.android.material.button.MaterialButton android:id="@+id/secondary_export" style="@style/MobileButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/finance_export_button" app:icon="@drawable/st_download" />
                 <ProgressBar android:id="@+id/finance_export_progress" style="?android:attr/progressBarStyleSmall" android:layout_width="20dp" android:layout_height="20dp" android:layout_gravity="end|center_vertical" android:layout_marginEnd="20dp" android:indeterminateTint="@color/on_primary" android:visibility="gone" android:importantForAccessibility="no" />
             </FrameLayout>
@@ -218,10 +218,13 @@
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/bg_stitch_card" android:padding="16dp" android:layout_marginTop="16dp">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
                     <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/st_sync_alt" app:tint="@color/stitch_primary" android:importantForAccessibility="no" />
-                    <TextView style="@style/StitchSection" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Transacciones recientes" android:layout_marginStart="8dp" android:layout_marginEnd="8dp" />
+                    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
+                        <TextView style="@style/StitchSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Movimientos recientes" />
+                        <TextView style="@style/StitchSmall" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Últimos 3" android:layout_marginTop="4dp" />
+                    </LinearLayout>
                 </LinearLayout>
                 <LinearLayout android:id="@+id/secondary_records" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"></LinearLayout>
-                <com.google.android.material.button.MaterialButton android:id="@+id/finance_history" style="@style/StitchButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Historial" app:icon="@drawable/st_history" android:layout_marginTop="12dp" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/finance_history" style="@style/StitchButton" android:layout_width="match_parent" android:layout_height="40dp" android:minHeight="40dp" android:text="Ver todo" app:icon="@drawable/st_history" android:layout_marginTop="8dp" />
             </LinearLayout>
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:background="@drawable/bg_stitch_card" android:padding="16dp" android:layout_marginTop="16dp">
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">

@@ -115,13 +115,15 @@ public class MainFragment extends Fragment {
             boolean livestockDetail = id == R.id.nav_livestock_detail;
             boolean fieldDetail = id == R.id.nav_field_detail;
             boolean inventoryDetail = id == R.id.nav_inventory_detail;
-            boolean detailPage = taskDetail || livestockDetail || fieldDetail || inventoryDetail;
+            boolean financeDetail = id == R.id.nav_finance_detail;
+            boolean detailPage = taskDetail || livestockDetail || fieldDetail || inventoryDetail || financeDetail;
             view.findViewById(R.id.main_header).setVisibility(detailPage ? View.GONE : View.VISIBLE);
             bottomNav.setTag(R.id.nav_perfil, id == R.id.nav_perfil);
             bottomNav.setVisibility(id == R.id.nav_perfil ? View.GONE : View.VISIBLE);
             if (taskDetail) bottomNav.getMenu().findItem(R.id.nav_tareas).setChecked(true);
             if (fieldDetail) bottomNav.getMenu().findItem(R.id.nav_campos).setChecked(true);
             if (inventoryDetail) bottomNav.getMenu().findItem(R.id.nav_inventario).setChecked(true);
+            if (financeDetail) bottomNav.getMenu().findItem(R.id.nav_finanzas).setChecked(true);
             if (livestockDetail) bottomNav.getMenu().findItem(R.id.nav_ganado).setChecked(true);
             boolean secondary = id == R.id.nav_perfil || id == R.id.nav_clima || id == R.id.nav_finance_history;
             view.findViewById(R.id.header_back).setVisibility(secondary ? View.VISIBLE : View.GONE);
