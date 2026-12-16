@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_splash_launch_vector">
+    <target android:name="soil" android:animation="@animator/splash_pop" />
+    <target android:name="soil" android:animation="@animator/splash_pop_y" />
+    <target android:name="stem" android:animation="@animator/splash_grow" />
+    <target android:name="leaf_left" android:animation="@animator/splash_leaf_x" />
+    <target android:name="leaf_left" android:animation="@animator/splash_leaf_y" />
+    <target android:name="leaf_left" android:animation="@animator/splash_leaf_rotation_left" />
+    <target android:name="leaf_right" android:animation="@animator/splash_leaf_x" />
+    <target android:name="leaf_right" android:animation="@animator/splash_leaf_y" />
+    <target android:name="leaf_right" android:animation="@animator/splash_leaf_rotation_right" />
+</animated-vector>

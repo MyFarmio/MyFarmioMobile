@@ -3,6 +3,8 @@ package com.myfarmio.app.ui.main;
 import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.location.Address;
+import android.location.Geocoder;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -24,8 +26,10 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import com.myfarmio.app.R;
 import com.myfarmio.app.data.weather.WeatherViewModel;
 
@@ -39,6 +43,7 @@ public class ClimateFragment extends Fragment {
     private String appliedWeatherKey = "";
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Runnable locationTimeout;
+    private int geocodeRequestId;
 
     @Override public void onCreate(@Nullable Bundle state) {
         super.onCreate(state);
@@ -143,12 +148,52 @@ public class ClimateFragment extends Fragment {
     }
 
     private void fetch(Location location) {
-        if (weather != null) weather.load(location.getLatitude(), location.getLongitude());
+        double latitude = location.getLatitude();
+        double longitude = location.getLongitude();
+        TextView coordinates = root == null ? null : root.findViewById(R.id.climate_coordinates);
+        TextView place = root == null ? null : root.findViewById(R.id.climate_location);
+        if (coordinates != null) coordinates.setText(String.format(Locale.US, "%.4f, %.4f", latitude, longitude));
+        if (place != null) place.setText(R.string.climate_location_current);
+        resolvePlaceName(latitude, longitude);
+        if (weather != null) weather.load(latitude, longitude);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void resolvePlaceName(double latitude, double longitude) {
+        if (!Geocoder.isPresent() || !isAdded()) return;
+        int requestId = ++geocodeRequestId;
+        Context context = requireContext().getApplicationContext();
+        Thread thread = new Thread(() -> {
+            String placeName = null;
+            try {
+                Geocoder geocoder = new Geocoder(context, new Locale("es", "AR"));
+                List<Address> addresses = geocoder.getFromLocation(latitude, longitude, 1);
+                if (addresses != null && !addresses.isEmpty()) {
+                    Address address = addresses.get(0);
+                    placeName = firstNonBlank(address.getLocality(), address.getSubAdminArea(), address.getAdminArea());
+                }
+            } catch (IOException | RuntimeException ignored) { }
+            if (placeName != null) {
+                String resolvedName = placeName;
+                handler.post(() -> {
+                    if (root != null && isAdded() && requestId == geocodeRequestId) {
+                        TextView place = root.findViewById(R.id.climate_location);
+                        if (place != null) place.setText(resolvedName);
+                    }
+                });
+            }
+        }, "myfarmio-reverse-geocode");
+        thread.start();
+    }
+
+    private String firstNonBlank(String... values) {
+        for (String value : values) if (value != null && !value.trim().isEmpty()) return value.trim();
+        return null;
     }
 
     private void render(WeatherViewModel.State state) {
         if (root == null || state == null) return;
-        text(R.id.climate_location, state.location.toUpperCase());
+        if (!state.loading) text(R.id.climate_coordinates, state.location);
         text(R.id.climate_temperature, state.temperature);
         text(R.id.climate_condition, state.condition);
         text(R.id.climate_updated, state.updated);
@@ -201,6 +246,7 @@ public class ClimateFragment extends Fragment {
         }
         int foreground = context.getColor(R.color.on_weather);
         ((TextView) root.findViewById(R.id.climate_location)).setTextColor(foreground);
+        ((TextView) root.findViewById(R.id.climate_coordinates)).setTextColor(foreground);
         ((TextView) root.findViewById(R.id.climate_temperature)).setTextColor(foreground);
         ((TextView) root.findViewById(R.id.climate_condition)).setTextColor(foreground);
         ((TextView) root.findViewById(R.id.climate_updated)).setTextColor(foreground);

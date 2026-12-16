@@ -7,7 +7,8 @@
             <LinearLayout android:id="@+id/climate_hero_content" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
                 <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:orientation="vertical">
-                    <TextView android:id="@+id/climate_location" style="@style/StitchMetricLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="SIN ESTACIÓN" android:textColor="@color/secondary" />
+                    <TextView android:id="@+id/climate_location" style="@style/StitchMetricLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/climate_location_current" android:textColor="@color/secondary" />
+                    <TextView android:id="@+id/climate_coordinates" style="@style/StitchSmall" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="—" android:contentDescription="@string/climate_coordinates_description" />
                     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:layout_marginTop="8dp">
                         <TextView android:id="@+id/climate_temperature" style="@style/StitchDisplay" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="—" />
                         <TextView android:id="@+id/climate_condition" style="@style/StitchBody" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:textColor="@color/on_surface" />

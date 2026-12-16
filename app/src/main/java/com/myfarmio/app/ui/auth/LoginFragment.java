@@ -17,6 +17,9 @@ import androidx.annotation.Nullable;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.Navigation;
@@ -45,12 +48,33 @@ public class LoginFragment extends Fragment {
     }
     @Override public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         super.onViewCreated(view, state);
+        View loginContent = view.findViewById(R.id.login_content);
+        View backButton = view.findViewById(R.id.login_back);
+        float density = getResources().getDisplayMetrics().density;
+        int bottomPadding = 0;
+        int backTopMargin = Math.round(24 * density);
+        ViewCompat.setOnApplyWindowInsetsListener(view, (root, insets) -> {
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            loginContent.setPadding(loginContent.getPaddingLeft(), loginContent.getPaddingTop(),
+                loginContent.getPaddingRight(), bottomPadding + systemBars.bottom);
+            android.widget.FrameLayout.LayoutParams backParams = (android.widget.FrameLayout.LayoutParams) backButton.getLayoutParams();
+            backParams.topMargin = backTopMargin + systemBars.top;
+            backButton.setLayoutParams(backParams);
+            return insets;
+        });
         TextInputEditText email = view.findViewById(R.id.input_email);
         TextInputEditText password = view.findViewById(R.id.input_password);
         TextInputLayout emailLayout = view.findViewById(R.id.login_email_layout);
         TextInputLayout passwordLayout = view.findViewById(R.id.login_password_layout);
         MaterialButton submit = view.findViewById(R.id.button_submit);
         MaterialButton google = view.findViewById(R.id.button_google);
+        view.findViewById(R.id.login_back).setOnClickListener(v -> {
+            androidx.navigation.NavController navigation = Navigation.findNavController(view);
+            if (navigation.getCurrentDestination() != null
+                && navigation.getCurrentDestination().getId() == R.id.loginFragment) {
+                navigation.navigate(R.id.action_login_to_welcome);
+            }
+        });
         viewModel = new ViewModelProvider(requireActivity()).get(LoginViewModel.class);
         viewModel.isLoading.observe(getViewLifecycleOwner(), loading -> {
             boolean busy = Boolean.TRUE.equals(loading);

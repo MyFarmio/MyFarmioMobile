@@ -1,14 +1,14 @@
 package com.myfarmio.app.ui.splash;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
+import android.graphics.drawable.Animatable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -17,7 +17,6 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavController;
 import androidx.navigation.Navigation;
 
-import com.airbnb.lottie.LottieAnimationView;
 import com.myfarmio.app.R;
 import com.myfarmio.app.auth.SessionManager;
 import com.myfarmio.app.auth.AccountSessionValidator;
@@ -34,7 +33,8 @@ public class SplashFragment extends Fragment {
     private boolean validationFinished;
     private boolean openMain;
     private String validationMessage;
-    private LottieAnimationView splashAnimation;
+    private ImageView splashAnimation;
+    private View splashWordmark;
     private AccountSessionValidator validator;
 
     @Nullable
@@ -84,21 +84,27 @@ public class SplashFragment extends Fragment {
             }
         }
         splashAnimation = view.findViewById(R.id.splash_animation);
+        splashWordmark = view.findViewById(R.id.splash_wordmark);
         if (ValueAnimator.areAnimatorsEnabled()) {
-            splashAnimation.enableMergePathsForKitKatAndAbove(true);
-            splashAnimation.setRepeatCount(0);
-            splashAnimation.setSpeed(1.25f);
-            splashAnimation.addAnimatorListener(new AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationEnd(Animator animation) {
-                    finishSplash(view);
-                }
-            });
-            splashAnimation.playAnimation();
+            playLogoAnimation();
             handler.postDelayed(() -> finishSplash(view), SPLASH_FALLBACK_MS);
         } else {
+            showLogoImmediately();
             handler.postDelayed(() -> finishSplash(view), REDUCED_MOTION_DELAY_MS);
         }
+    }
+
+    private void playLogoAnimation() {
+        if (splashAnimation.getDrawable() instanceof Animatable) {
+            ((Animatable) splashAnimation.getDrawable()).start();
+        }
+        splashWordmark.animate().alpha(1f).setStartDelay(650L).setDuration(350L)
+            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+    }
+
+    private void showLogoImmediately() {
+        splashAnimation.setImageResource(R.drawable.ic_launcher_mark);
+        splashWordmark.setAlpha(1f);
     }
 
     private void finishSplash(@NonNull View view) {
@@ -113,10 +119,10 @@ public class SplashFragment extends Fragment {
         if (openMain) {
             navController.navigate(R.id.action_splash_to_main);
         } else {
-            navController.navigate(R.id.action_splash_to_login);
             if (validationMessage != null) {
                 new ViewModelProvider(requireActivity()).get(LoginViewModel.class).reportValidationError(validationMessage);
             }
+            navController.navigate(R.id.action_splash_to_welcome);
         }
     }
 
@@ -124,11 +130,16 @@ public class SplashFragment extends Fragment {
     public void onDestroyView() {
         handler.removeCallbacksAndMessages(null);
         if (validator != null) { validator.cancel(); validator = null; }
-        if (splashAnimation != null) {
-            splashAnimation.cancelAnimation();
-            splashAnimation.removeAllAnimatorListeners();
-            splashAnimation = null;
-        }
+        cancelLogoAnimations();
         super.onDestroyView();
+    }
+
+    private void cancelLogoAnimations() {
+        if (splashAnimation != null && splashAnimation.getDrawable() instanceof Animatable) {
+            ((Animatable) splashAnimation.getDrawable()).stop();
+        }
+        if (splashWordmark != null) splashWordmark.animate().cancel();
+        splashAnimation = null;
+        splashWordmark = null;
     }
 }

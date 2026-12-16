@@ -47,12 +47,12 @@
         <item name="textAppearanceLabelMedium">@style/TextAppearance.MyFarmio.LabelMedium</item>
     </style>
     <style name="Theme.MyFarmio.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/splash_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_iconmyfarmio</item>
-        <item name="windowSplashScreenAnimationDuration">400</item>
+        <item name="windowSplashScreenBackground">@color/surface_container_lowest</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_launch_animation</item>
+        <item name="windowSplashScreenAnimationDuration">1200</item>
         <item name="postSplashScreenTheme">@style/Theme.MyFarmio</item>
-        <item name="android:statusBarColor">@color/splash_background</item>
-        <item name="android:navigationBarColor">@color/splash_background</item>
+        <item name="android:statusBarColor">@color/surface_container_lowest</item>
+        <item name="android:navigationBarColor">@color/surface_container_lowest</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
     </style>

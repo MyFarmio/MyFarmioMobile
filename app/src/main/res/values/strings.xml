@@ -61,7 +61,7 @@
     <string name="tasks_detail_save">Guardar</string>
 
     <string name="access_private">Acceso privado</string>
-    <string name="login_title">Iniciar sesión</string>
+    <string name="login_title">Bienvenido de nuevo</string>
     <string name="login_subtitle">Accedé a tu cuenta MyFarmio.</string>
     <string name="label_email">Correo</string>
     <string name="hint_email">admin@myfarmio.com</string>
@@ -72,8 +72,12 @@
     <string name="google_g">G</string>
     <string name="continue_google">Continuar con Google</string>
 
-    <string name="welcome_headline">Gestioná tu campo desde cualquier lugar.</string>
-    <string name="welcome_sub">Tareas, campos, ganado, inventario y finanzas en una sola app pensada para equipos rurales.</string>
+    <string name="welcome_headline">Tu campo.\nTu equipo.</string>
+    <string name="welcome_sub">Todo en un mismo lugar.</string>
+    <string name="welcome_start">Iniciar sesión</string>
+    <string name="welcome_art_description">Cultivo de soja al amanecer</string>
+    <string name="login_art_description">Cultivos y ganado en el campo</string>
+    <string name="login_back_to_welcome">Volver a la presentación</string>
     <string name="version_label">v1.0 · MyFarmio</string>
 
     <string name="dashboard_header">Resumen operativo</string>
@@ -269,6 +273,7 @@
     <string name="climate_location_permission_error">No tenemos permiso para consultar la ubicación. Podés habilitarlo desde el botón.</string>
     <string name="climate_location_error">No pudimos obtener la ubicación. Revisá la configuración del dispositivo.</string>
     <string name="climate_location_current">Ubicación actual</string>
+    <string name="climate_coordinates_description">Coordenadas de la ubicación actual</string>
     <string name="climate_no_data">Sin datos</string>
     <string name="climate_fetching">Buscando pronóstico…</string>
     <string name="climate_connection_error">No se pudo consultar el clima. Revisá tu conexión y reintentá.</string>

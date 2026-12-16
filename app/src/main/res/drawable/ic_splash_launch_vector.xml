@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="120dp"
+    android:height="120dp"
+    android:viewportWidth="120"
+    android:viewportHeight="120">
+    <!-- Mantiene la ilustración dentro del área segura del splash de Android. -->
+    <group
+        android:name="launch_art"
+        android:pivotX="60"
+        android:pivotY="60"
+        android:scaleX="0.68"
+        android:scaleY="0.68">
+      <group
+          android:name="soil"
+          android:pivotX="60"
+          android:pivotY="80"
+          android:scaleX="0.15"
+          android:scaleY="0.15">
+        <path android:fillColor="@color/splash_soil_light" android:pathData="M33,62 H87 V73 A27,27 0,0 1,33 73 Z" />
+        <path android:fillColor="@color/splash_soil_mid" android:pathData="M56,76 Q74,60 87,62 V73 A27,27 0,0 1,69 96 Z" />
+        <path android:fillColor="@color/splash_soil_dark" android:pathData="M62,84 Q78,72 90,76 A27,27 0,0 1,69 96 Z" />
+        <path android:fillColor="@android:color/transparent" android:pathData="M30,69 Q55,71 74,96 M30,78 Q50,81 64,100 M55,73 Q72,64 90,66 M63,82 Q76,74 90,76"
+            android:strokeColor="@color/stitch_primary" android:strokeLineCap="round" android:strokeWidth="2.6" />
+        <path android:fillColor="@android:color/transparent" android:pathData="M33,62 H87 V73 A27,27 0,0 1,33 73 Z"
+            android:strokeColor="@color/stitch_primary" android:strokeLineJoin="round" android:strokeWidth="3.2" />
+      </group>
+      <group
+          android:name="stem"
+          android:pivotX="60"
+          android:pivotY="66"
+          android:scaleY="0.05">
+        <path android:fillColor="@android:color/transparent" android:pathData="M60,66 L60,41"
+            android:strokeColor="@color/stitch_primary" android:strokeLineCap="round" android:strokeWidth="3.6" />
+      </group>
+      <group
+          android:name="leaf_left"
+          android:pivotX="60"
+          android:pivotY="49"
+          android:rotation="24"
+          android:scaleX="0.05"
+          android:scaleY="0.05">
+        <path android:fillColor="@color/splash_leaf" android:pathData="M60,49 C59,35 47,26 34,28 C33,41 44,51 60,49 Z"
+            android:strokeColor="@color/stitch_primary" android:strokeLineJoin="round" android:strokeWidth="3.2" />
+      </group>
+      <group
+          android:name="leaf_right"
+          android:pivotX="60"
+          android:pivotY="49"
+          android:rotation="-24"
+          android:scaleX="0.05"
+          android:scaleY="0.05">
+        <path android:fillColor="@color/splash_leaf" android:pathData="M60,49 C61,35 73,26 86,28 C87,41 76,51 60,49 Z"
+            android:strokeColor="@color/stitch_primary" android:strokeLineJoin="round" android:strokeWidth="3.2" />
+      </group>
+    </group>
+</vector>
